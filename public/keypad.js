@@ -22,7 +22,7 @@ const faces = {
   formula: ['Y=', 'formula', 'n/d', '/'],
   window: ['window', 'window', 'tblset', 'tableSetup'],
   zoom: ['zoom', 'zoom', 'format', 'format'],
-  trace: ['trace', 'trace', 'calc', 'calc'],
+  trace: ['trace', 'trace', '∫dx', 'shade'],
   mode: ['mode', 'modes', 'exit', 'calc'],
   del: ['del', 'back', 'ins', 'insert'],
   x: ['X', 'x', 'τ', 'tau'],
@@ -297,6 +297,11 @@ export function keypad(container, act, icon) {
   resize()
   return {
     buttons: [...container.querySelectorAll('button')],
+    // The X key enters the graph's variable: x, θ or t.
+    variable(symbol) {
+      faces.x[0] = symbol === 'x' ? 'X' : symbol === 't' ? 'T' : symbol
+      faces.x[1] = symbol
+    },
     render(second, alpha) {
       nodes.second.ariaPressed = String(second)
       nodes.alpha.ariaPressed = String(!!alpha)

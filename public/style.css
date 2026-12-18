@@ -190,7 +190,8 @@ aside button,
 .heading button,
 .formula button,
 .zoom button,
-#copy {
+#copy,
+#show {
   height: 2.5em;
   width: 2.5em;
   color: var(--soft);
@@ -301,12 +302,23 @@ main {
 .result #previous {
   order: -1;
 }
-#copy {
+#copy,
+#show {
   position: absolute;
   right: 0;
   top: 50%;
   translate: 0 -50%;
   font-size: 1rem;
+}
+/* After an integral, a second button graphs it beside the copy button. */
+#show {
+  right: 2.6rem;
+}
+#line:has(#show:not([hidden])) {
+  padding-right: 5.2rem;
+}
+#line:has(#show:not([hidden])) #entry {
+  right: 5.2rem;
 }
 #shift {
   position: absolute;
@@ -751,10 +763,75 @@ canvas.dragging {
 .zoom svg {
   width: 1em;
 }
+#shade {
+  font-family: Arial, sans-serif;
+  font-size: 18px;
+}
+#shade[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on);
+}
+/* Sliders for the variables a graph reads, over the bottom of the graph. */
+#sliders {
+  position: absolute;
+  left: 8px;
+  /* Clear of the zoom buttons on short screens. */
+  right: 52px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+#sliders:empty {
+  display: none;
+}
+.slider {
+  pointer-events: auto;
+  flex: 1 1 160px;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 10px 1px 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--base) 88%, transparent);
+  box-shadow: 0 1px 4px #0002;
+  font-size: 14px;
+}
+.slider button {
+  color: var(--accent);
+  height: 2em;
+}
+.slider .play {
+  width: 2em;
+  flex: none;
+}
+.slider .play svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentColor;
+}
+.slider .name {
+  font: 600 13px monospace;
+  padding: 0 4px;
+  min-width: 4em;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.slider input {
+  flex: 1;
+  /* Grow from a small base, not the range input's built-in width. */
+  width: 40px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
 #trace:not(:empty) {
   position: absolute;
   top: 6px;
   left: 8px;
+  max-width: calc(100% - 64px);
+  white-space: pre-line;
   background: var(--base);
   color: var(--accent);
   padding: 5px;
@@ -991,6 +1068,9 @@ h3 {
   }
   .zoom {
     flex-direction: row;
+  }
+  #trace:not(:empty) {
+    max-width: calc(100% - 156px);
   }
   .key {
     gap: 0.1em;

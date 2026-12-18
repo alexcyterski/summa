@@ -4,13 +4,14 @@
 // and maps screen positions and cursor moves back to offsets in that text.
 
 const TOKEN = /(?:\d+\.?\d*|\.\d+)(?:e[+\-−]?\d+)?|log2|[a-z]+|\s+|[\s\S]/giy
-const aliases = { π: 'pi', τ: 'tau', '√': 'sqrt', '∛': 'cbrt' }
+const aliases = { π: 'pi', τ: 'tau', θ: 'theta', '√': 'sqrt', '∛': 'cbrt' }
 const symbols = { '×': '*', '*': '*', '÷': '÷', '/': '/', '−': '-', '-': '-', '²': 'sq', '³': 'sq' }
 const constants = new Set(['pi', 'e', 'tau'])
 const rank = { '+': 1, '-': 1, '*': 2, '/': 2, '÷': 2, '^': 4 }
 const names = {
   pi: 'π',
   tau: 'τ',
+  theta: 'θ',
   ans: 'Ans',
   asin: 'sin⁻¹',
   acos: 'cos⁻¹',
@@ -98,15 +99,23 @@ function parse(tokens) {
     }
     if (t.kind === 'word') {
       const v = t.value
-      if (!constants.has(v) && v.length > 1 && v !== 'ans' && is(peek(1), '(')) return call()
+      if (!constants.has(v) && v.length > 1 && v !== 'ans' && v !== 'theta' && is(peek(1), '('))
+        return call()
       i++
       return { type: 'name', s: t.s, e: t.e, raw: t.raw, value: v }
     }
     if (is(t, '(')) {
       i++
       const inner = operand(peek()) ? expression() : null
+      // More parts after commas, as in a parametric pair (cos(t), sin(t)).
+      const rest = []
+      while (is(peek(), ',')) {
+        const comma = tokens[i++]
+        rest.push({ comma, node: operand(peek()) ? expression() : null })
+      }
       const close = is(peek(), ')') ? tokens[i++] : null
-      return { type: 'group', s: t.s, e: close?.e ?? inner?.e ?? t.e, open: t, inner, close }
+      const end = close?.e ?? rest.at(-1)?.node?.e ?? rest.at(-1)?.comma.e ?? inner?.e ?? t.e
+      return { type: 'group', s: t.s, e: end, open: t, inner, rest, close }
     }
     if (is(t, '-') || is(t, '+')) {
       i++
@@ -184,7 +193,7 @@ function build(text) {
       false,
     )
   function slot(node, at) {
-    if (node?.type === 'group')
+    if (node?.type === 'group' && !node.rest.length)
       return row(items(node.inner), node.open.e, node.close ? node.close.s : node.e)
     return node ? row(items(node), node.s, node.e) : row([], at, at)
   }
@@ -286,6 +295,10 @@ function build(text) {
         break
       case 'group': {
         const inner = items(node.inner)
+        for (const part of node.rest) {
+          inner.push(glyph(',', part.comma.s, part.comma.e, 'op'))
+          items(part.node, inner)
+        }
         // Parentheses around a fraction or a big operator grow to fit it.
         if (inner.some((item) => item.t === 'frac' || item.t === 'big')) {
           const body = row(inner, node.open.e, node.close ? node.close.s : node.e)
