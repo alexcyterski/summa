@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en" data-theme="sky">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Guide – Summa Scientific &amp; Graphing Calculator</title>
+    <meta
+      name="description"
+      content="Learn how to calculate, graph functions, inspect value tables, use statistics, probability, numerical calculus, keyboard shortcuts, and share links in Summa."
+    />
+    <link rel="canonical" href="https://summa.page/guide" />
+    <link rel="license" href="/license.txt" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="Summa" />
+    <meta property="og:url" content="https://summa.page/guide" />
+    <meta property="og:title" content="Guide – Summa Scientific &amp; Graphing Calculator" />
+    <meta
+      property="og:description"
+      content="Keyboard shortcuts, keypad controls, graphing, function tables, statistics, probability, and numerical calculus in Summa."
+    />
+    <meta property="og:image" content="https://summa.page/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Summa scientific calculator in the blue theme" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Guide – Summa Scientific &amp; Graphing Calculator" />
+    <meta
+      name="twitter:description"
+      content="Reference guide for Summa's scientific calculator, graphing, tables, statistics, and numerical calculus."
+    />
+    <meta name="twitter:image" content="https://summa.page/preview.png" />
+    <meta name="twitter:image:alt" content="Summa scientific calculator in the blue theme" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "name": "Summa Calculator Guide",
+            "url": "https://summa.page/guide",
+            "inLanguage": "en",
+            "isPartOf": { "@id": "https://summa.page/#website" },
+            "description": "Reference guide for Summa's scientific calculator, graphing, function tables, statistics, probability, and numerical calculus."
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Summa",
+                "item": "https://summa.page/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Guide",
+                "item": "https://summa.page/guide"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="theme.js"></script>
+    <style>
+      @font-face {
+        font-family: Outfit;
+        src: url('/fonts/outfit.woff2') format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --base: #121416;
+        --panel: #202327;
+        --fg: #f4f6f8;
+        --soft: #abb1ba;
+        --accent: #60edc6;
+        --on: #08261e;
+        --edge: color-mix(in srgb, var(--fg) 10%, transparent);
+        font-family: Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      }
+      [data-theme='indigo'] {
+        --base: #131223;
+        --panel: #201e37;
+        --accent: #bba1ff;
+        --on: #251c39;
+      }
+      [data-theme='solar'] {
+        --base: #171513;
+        --panel: #282521;
+        --accent: #ffb24d;
+        --on: #2b1806;
+      }
+      [data-theme='ice'] {
+        --base: #0f1822;
+        --panel: #1b2a3c;
+        --accent: #60d5ff;
+        --on: #051e30;
+      }
+      [data-theme='paper'] {
+        color-scheme: light;
+        --base: #e5e8ec;
+        --panel: #f7f9fc;
+        --accent: #2357bf;
+        --on: #ffffff;
+        --fg: #192332;
+        --soft: #495363;
+      }
+      [data-theme='sky'] {
+        color-scheme: light;
+        --base: #ffffff;
+        --panel: #f4f8ff;
+        --fg: #15243c;
+        --soft: #536580;
+        --accent: #175fd0;
+        --on: #ffffff;
+      }
+      body {
+        margin: 0;
+        background: var(--base);
+        color: var(--fg);
+        line-height: 1.65;
+        font-size: 16px;
+        padding: 0 20px 64px;
+      }
+      header,
+      main,
+      footer {
+        max-width: 780px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 0 24px;
+        border-bottom: 1px solid var(--edge);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--fg);
+        font-size: 1.45rem;
+        font-weight: 650;
+        letter-spacing: -0.04em;
+      }
+      .brand svg {
+        width: 32px;
+        height: 32px;
+        fill: var(--accent);
+      }
+      .brand path {
+        fill: none;
+        stroke: var(--on);
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .brand circle {
+        fill: var(--on);
+      }
+      .cta {
+        display: inline-block;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: var(--on);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 4vw, 2.4rem);
+        letter-spacing: -0.035em;
+        margin: 32px 0 12px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+        margin: 36px 0 10px;
+      }
+      p,
+      li {
+        color: var(--fg);
+      }
+      .lead {
+        color: var(--soft);
+        font-size: 1.1rem;
+        margin-top: 0;
+      }
+      a {
+        color: var(--accent);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li + li {
+        margin-top: 8px;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.92em;
+        background: var(--panel);
+        padding: 2px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--edge);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0 20px;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--edge);
+        vertical-align: top;
+      }
+      th {
+        color: var(--soft);
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 48px;
+        padding-top: 20px;
+        border-top: 1px solid var(--edge);
+        color: var(--soft);
+        font-size: 0.9rem;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="16" />
+          <path d="M47 15H17l16 17-16 17h30" />
+          <circle cx="46" cy="32" r="4" />
+        </svg>
+        Summa
+      </a>
+      <a class="cta" href="/">Open calculator</a>
+    </header>
+
+    <main>
+      <h1>Using Summa</h1>
+      <p class="lead">
+        Summa is a free scientific and graphing calculator that runs locally in your browser with no
+        sign-up, tracking, or third-party scripts.
+      </p>
+
+      <h2>Getting started</h2>
+      <ul>
+        <li>
+          <strong>Calculate</strong> — Type immediately or tap keys. Press <strong>Enter</strong> or
+          <strong>=</strong> to evaluate, and press <strong>Enter</strong> again to repeat the last
+          calculation (useful for <code>Ans+1</code> or <code>randint(1,6)</code>). Missing closing
+          parentheses are added automatically. Use <strong>Backspace</strong> to delete,
+          <strong>Escape</strong> to clear, <strong>↑ / ↓</strong> to browse history, and
+          <strong>?</strong> for keyboard shortcuts.
+        </li>
+        <li>
+          <strong>Alternate keys &amp; variables</strong> — <strong>2nd</strong> activates the
+          secondary legends for one keypress. <strong>math</strong> lists statistics, probability,
+          matrices, and calculus functions with their argument order. Use <strong>sto→</strong> or
+          type <code>a=12</code> and press Enter to store a variable (single letters except
+          <code>e</code>, Euler's constant).
+        </li>
+        <li>
+          <strong>Modes</strong> — Switch between <strong>RAD</strong> and <strong>DEG</strong> for
+          trigonometry, and choose <strong>FLOAT</strong>, <strong>FIX 2</strong>,
+          <strong>SCI</strong>, or <strong>FRAC</strong> formatting. <strong>Ans</strong> and
+          chained operations preserve full underlying floating-point precision.
+        </li>
+        <li>
+          <strong>Graphing</strong> — Tap <strong>graph</strong> (or <strong>Alt + 2</strong>) and
+          enter a function of <code>x</code>, such as
+          <a href="/#v=graph&amp;y1=sin(x)"><code>sin(x)</code></a>. Select <strong>Y₁</strong> or
+          press <strong>↑ / ↓</strong> to switch between up to four curves. Drag to pan, scroll to
+          zoom toward the cursor, and hover or tap <strong>trace</strong> to inspect coordinates.
+        </li>
+        <li>
+          <strong>Function tables</strong> — Tap <strong>2nd → graph</strong> (or
+          <strong>Alt + 3</strong>) to evaluate the same four functions across 100 rows using a
+          custom <strong>Start</strong> and nonzero <strong>Step</strong>.
+        </li>
+        <li>
+          <strong>Shareable links</strong> — Choose <strong>Share link</strong> in the
+          <strong>mode</strong>, <strong>help</strong>, or <strong>Y=</strong> menu to copy a link
+          encoding your current expression or curves in the URL hash. Everything stays client-side.
+        </li>
+      </ul>
+
+      <h2>Keypad reference</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Control</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2nd</strong></td>
+            <td>Use the alternate legend above a key once (for example, <strong>2nd → ^</strong> inserts <code>π</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>alpha</strong></td>
+            <td>Enter a letter. Use <strong>2nd → alpha</strong> for alpha lock, then <strong>alpha</strong> to unlock.</td>
+          </tr>
+          <tr>
+            <td><strong>← / →</strong></td>
+            <td>Move the cursor (hold to repeat on touchscreens). After <strong>trace</strong>, step along a curve.</td>
+          </tr>
+          <tr>
+            <td><strong>↑ / ↓</strong></td>
+            <td>Recall history in Calculator view, or cycle through <strong>Y₁–Y₄</strong> in Graph and Table views.</td>
+          </tr>
+          <tr>
+            <td><strong>Center hexagon</strong></td>
+            <td>Evaluate the expression, like <strong>enter</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>Y=</strong></td>
+            <td>Switch between functions <strong>Y₁</strong> through <strong>Y₄</strong> or copy a share link.</td>
+          </tr>
+          <tr>
+            <td><strong>window / zoom</strong></td>
+            <td>Set the graph center and visible width, zoom in or out, or reset the view.</td>
+          </tr>
+          <tr>
+            <td><strong>2nd → window</strong></td>
+            <td>Jump to the table starting value.</td>
+          </tr>
+          <tr>
+            <td><strong>Home icon</strong></td>
+            <td>Return to Calculator view.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Expression &amp; function examples</h2>
+      <p>Select any example to try it directly in Summa.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Expression</th>
+            <th>Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="/#e=2pi%2B3(4%2B1)"><code>2pi + 3(4+1)</code></a></td>
+            <td>Implicit multiplication</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=6.02E23"><code>6.02E23</code></a>, <code>2*e</code></td>
+            <td>Scientific notation and Euler's constant</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=200*15%25"><code>200*15%</code></a></td>
+            <td>Postfix percent divides by 100 (result: 30)</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=root(3,-8)"><code>root(3,-8)</code></a>, <a href="/#e=logbase(81,3)"><code>logbase(81,3)</code></a></td>
+            <td>Real nth roots and arbitrary-base logarithms</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=ncr(52,5)"><code>ncr(52,5)</code></a>, <a href="/#e=binomcdf(10,0.5,4)"><code>binomcdf(10,0.5,4)</code></a></td>
+            <td>Combinations and cumulative binomial probability</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=normalcdf(-1,1)"><code>normalcdf(-1,1)</code></a>, <a href="/#e=invnorm(0.975)"><code>invnorm(0.975)</code></a></td>
+            <td>Normal distribution CDF and inverse normal quantile</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=stdev(4,5,6)"><code>stdev(4,5,6)</code></a>, <a href="/#e=variance(4,5,6)"><code>variance(4,5,6)</code></a></td>
+            <td>Sample standard deviation and variance</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=slope(1,4,2,7,3,10)"><code>slope(1,4,2,7,3,10)</code></a></td>
+            <td>Linear regression slope, intercept, and correlation from alternating x, y pairs</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=det(1,2,3,4)"><code>det(1,2,3,4)</code></a></td>
+            <td>2×2 or 3×3 matrix determinant in row order</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=solve(x%5E2-2,0,2)"><code>solve(x^2-2,0,2)</code></a></td>
+            <td>Numerical root finding on a sign-changing interval</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=deriv(x%5E3,2)"><code>deriv(x^3,2)</code></a></td>
+            <td>Numerical derivative at <code>x = 2</code></td>
+          </tr>
+          <tr>
+            <td><a href="/#e=integral(sin(x),0,pi)"><code>integral(sin(x),0,pi)</code></a></td>
+            <td>Definite integral (2 in radians)</td>
+          </tr>
+          <tr>
+            <td><a href="/#e=sigma(x%5E2,1,5)"><code>sigma(x^2,1,5)</code></a></td>
+            <td>Summation over integers 1 through 5</td>
+          </tr>
+          <tr>
+            <td><a href="/#v=graph&amp;y1=sin(x)&amp;y2=cos(x)"><code>Y₁=sin(x), Y₂=cos(x)</code></a></td>
+            <td>Graph multiple functions simultaneously</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Saved history &amp; privacy</h2>
+      <p>
+        Summa runs entirely in your browser. Your theme, angle unit, number format, and up to 100
+        completed calculations are stored locally in <code>localStorage</code> and expire 30 days
+        after each entry. Use <strong>History → Clear history</strong> to delete saved entries at
+        any time. Variables, <strong>Ans</strong>, and graph curves reset when you reload unless
+        loaded from a shared link.
+      </p>
+
+      <h2>Numerical scope</h2>
+      <p>
+        Summa computes with IEEE-754 double-precision real numbers and does not perform symbolic
+        algebra. Floating display rounds to 12 significant digits, and fraction mode searches
+        denominators up to 10,000. Definite integrals use 512 Simpson subintervals, derivatives use
+        centered differences, and root finding uses bisection. Binomial trials are capped at 1,000,
+        Poisson counts at 170, and expressions at 512 characters (256 per graph curve).
+      </p>
+    </main>
+
+    <footer>
+      <span>Summa · <a href="/">Calculator</a></span>
+      <span><a href="/license.txt">MIT License</a></span>
+    </footer>
+  </body>
+</html>

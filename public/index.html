@@ -10,6 +10,8 @@
       content="Calculate with your keyboard or touchscreen, graph up to four functions, and explore tables. Summa is free and runs in your browser without a sign-up."
     />
     <link rel="license" href="/license.txt" />
+    <link rel="help" href="/guide" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="canonical" href="https://summa.page/" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
@@ -19,6 +21,7 @@
     <meta name="robots" content="index,follow,max-image-preview:large" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Summa" />
     <meta property="og:url" content="https://summa.page/" />
     <meta property="og:title" content="Summa – Free Online Scientific &amp; Graphing Calculator" />
@@ -54,6 +57,7 @@
             "@type": "WebApplication",
             "name": "Summa",
             "url": "https://summa.page/",
+            "inLanguage": "en",
             "isPartOf": { "@id": "https://summa.page/#website" },
             "description": "A free scientific and graphing calculator with function tables, statistics and numerical calculus.",
             "applicationCategory": "EducationalApplication",
@@ -62,6 +66,14 @@
             "isAccessibleForFree": true,
             "license": "https://opensource.org/license/mit",
             "image": "https://summa.page/preview.png",
+            "screenshot": "https://summa.page/preview.png",
+            "featureList": [
+              "Scientific calculator",
+              "Function graphing",
+              "Value tables",
+              "Statistics and probability",
+              "Numerical calculus"
+            ],
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
           }
         ]

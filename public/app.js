@@ -275,6 +275,72 @@ function variables(store) {
     )
 }
 
+function shareUrl() {
+  const params = new URLSearchParams()
+  if (view === 'calc') {
+    const expr = done ? lastExpr || entry.value : entry.value
+    if (expr) params.set('e', expr)
+  } else {
+    params.set('v', view)
+    curves.forEach((curve, i) => {
+      if (curve) params.set('y' + (i + 1), curve)
+    })
+    if (view === 'table') {
+      if ($('#start').value !== '-5') params.set('start', $('#start').value)
+      if ($('#step').value !== '1') params.set('step', $('#step').value)
+    }
+  }
+  if (angle === 'DEG') params.set('a', 'DEG')
+  const hash = params.toString()
+  return location.origin + location.pathname + (hash ? '#' + hash : '')
+}
+async function share() {
+  try {
+    await navigator.clipboard.writeText(shareUrl())
+    toast('Link copied')
+  } catch {
+    toast('Unable to copy link')
+  }
+}
+function applyHash() {
+  const raw = location.hash.slice(1)
+  if (!raw) return
+  const params = new URLSearchParams(raw)
+  const a = params.get('a')?.toUpperCase()
+  if (a === 'RAD' || a === 'DEG') {
+    angle = a
+    $('#plot-angle').textContent = $('#angle').textContent = angle
+  }
+  const hasCurveParam = [1, 2, 3, 4].some((n) => params.has('y' + n))
+  let firstCurve = -1
+  if (hasCurveParam) {
+    for (let i = 0; i < curves.length; i++) {
+      curves[i] = (params.get('y' + (i + 1)) || '').slice(0, equation.maxLength)
+      if (curves[i] && firstCurve === -1) firstCurve = i
+    }
+    index = firstCurve === -1 ? 0 : firstCurve
+    equation.value = curves[index]
+  }
+  const start = params.get('start')
+  if (start != null && Number.isFinite(Number(start))) $('#start').value = start
+  const step = params.get('step')
+  if (step != null && Number.isFinite(Number(step)) && Number(step) !== 0) $('#step').value = step
+  const expr = params.get('e')
+  if (expr != null) {
+    entry.value = expr.slice(0, entry.maxLength)
+    done = false
+    recall = 0
+  }
+  const v = params.get('v')
+  const target = ['calc', 'graph', 'table'].includes(v)
+    ? v
+    : hasCurveParam && expr == null
+      ? 'graph'
+      : 'calc'
+  if (target !== view) switchView(target)
+  else refresh()
+}
+
 const draw = plotter(
   () => ({ view, index, curves, angle, vars, mode }),
   (labels) => {
@@ -291,6 +357,7 @@ const draw = plotter(
         index === i,
       ),
     )
+    row('Share link', share, 'Copy URL')
   },
 )
 function setExpanded(expanded) {
@@ -498,10 +565,19 @@ function act(action, typing = false) {
       row('Angle unit', () => $('#angle').click(), angle)
       row('Number format', () => $('#format').click(), mode)
       row('Theme', () => $('#theme').click())
+      row('Share link', share, 'Copy URL')
       return
     case 'help':
       menu('Using Summa')
       row('Keyboard shortcuts', shortcuts)
+      row('Share link', share, 'Copy URL')
+      {
+        const link = document.createElement('a')
+        link.className = 'row'
+        link.href = '/guide'
+        link.innerHTML = '<span>Full guide</span><small>Reference &amp; examples</small>'
+        $('#contents').append(link)
+      }
       row('Blue labels', null, 'Tap 2nd, then a key')
       row('Letters', null, 'Tap alpha, then a letter')
       row('Store a value', null, 'Enter a number, then sto→')
@@ -632,4 +708,6 @@ document.addEventListener('keydown', (e) => {
   }
   act(action, true)
 })
+window.addEventListener('hashchange', applyHash)
+applyHash()
 focus()

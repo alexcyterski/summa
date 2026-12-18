@@ -17,12 +17,18 @@ def check_metadata(page):
     home = "https://summa.page/"
     expect(page.locator("h1")).to_have_text("Summa")
     expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", home)
+    expect(page.locator('link[rel="manifest"]')).to_have_attribute("href", "/manifest.webmanifest")
+    expect(page.locator('link[rel="help"]')).to_have_attribute("href", "/guide")
     expect(page.locator('meta[property="og:url"]')).to_have_attribute("content", home)
+    expect(page.locator('meta[property="og:locale"]')).to_have_attribute("content", "en_US")
     expect(page.locator('meta[property="og:title"]')).to_have_attribute("content", page.title())
     data = json.loads(page.locator('script[type="application/ld+json"]').text_content())
     assert {node["@type"] for node in data["@graph"]} == {"WebSite", "WebApplication"}
     for node in data["@graph"]:
         assert node["name"] == "Summa" and node["url"] == home
+    app = next(node for node in data["@graph"] if node["@type"] == "WebApplication")
+    assert app["inLanguage"] == "en" and app["screenshot"] == home + "preview.png"
+    assert len(app["featureList"]) >= 4
     for selector, width, height in [
         ('meta[property="og:image"]', 1200, 630),
         ('link[rel="apple-touch-icon"]', 180, 180),
@@ -275,6 +281,16 @@ def check(page, url):
     key("graph")
     key("calc")
     expect(entry).to_have_value("1.57079632679")
+    page.goto(url + "/#e=2%2B3*4")
+    expect(entry).to_have_value("2+3*4")
+    expect(page.locator("#previous")).to_have_text("= 14")
+    page.goto(url + "/#v=graph&y1=sin(x)&y2=cos(x)")
+    expect(page.locator("#equation")).to_have_value("sin(x)")
+    press("ArrowDown")
+    expect(page.locator("#equation")).to_have_value("cos(x)")
+    page.goto(url + "/guide.html")
+    expect(page.locator("h1")).to_have_text("Using Summa")
+    expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", "https://summa.page/guide")
     assert not errors, errors
     print(f"Metadata and browser checks passed across {len(sizes)} sizes and 3 views.")
 

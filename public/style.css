@@ -231,6 +231,7 @@ aside svg {
 }
 nav button[aria-pressed='true'],
 #expand[aria-pressed='true'],
+a.row:hover,
 button:hover {
   background-color: var(--tint);
   color: var(--accent);
@@ -646,6 +647,15 @@ h2 {
   overflow-wrap: anywhere;
   text-align: left;
   min-height: 46px;
+}
+a.row {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 9px;
+}
+a.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .row + .row {
   border-top: 1px solid var(--edge);

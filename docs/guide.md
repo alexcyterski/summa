@@ -6,6 +6,7 @@
 - **graph** plots a function of x. Try `sin(x)` in radians. Select **Y₁** to switch between four functions. Clear an equation to remove its curve. Drag to pan, hover or tap to trace the selected curve, and use the wheel or zoom buttons to change scale. The corner icon toggles the keypad. Enter expands the graph.
 - **2nd → graph** opens the table, which uses the same functions. Edit Start and Step to generate 100 rows. Step must be nonzero.
 - The palette offers six themes. Your theme, angle unit and number format are saved in the current browser.
+- Choose **Share link** in **mode**, **help**, or **Y=** to copy a link encoding the current expression or curves in the URL hash. Shared links are decoded locally in the browser.
 - The outward arrow on wide screens opens a fresh, resizable calculator window. Your browser controls whether it opens as a window or a tab. Move and resize it with the operating system's window controls.
 
 ## Saved history

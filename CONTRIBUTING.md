@@ -7,6 +7,8 @@ Start the [local site](README.md#run-locally), then try a calculation with both 
 | File in `public/` | Responsibility |
 | --- | --- |
 | `index.html` | Page structure, controls, search and sharing metadata |
+| `guide.html` | Static calculator guide and expression examples (`/guide`) |
+| `manifest.webmanifest` | Web app manifest for home-screen and standalone installation |
 | `theme.js` | Pre-paint theme loader from local storage |
 | `style.css` | Theme variables, keypad layout and responsive styles |
 | `app.js` | Input, menus, calculator state and preferences |
