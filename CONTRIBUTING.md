@@ -15,9 +15,10 @@ Start the [local site](README.md#run-locally), then try a calculation with both 
 | `history.js` | Local calculation history, expiry and cross-window updates |
 | `ui.js` | Function catalog and SVG icons |
 | `keypad.js` | Key definitions, alternate labels and responsive geometry |
-| `math.js` | Expression parser, numeric functions and result formatting |
+| `math.js` | Expression parser, derivatives, numeric functions and result formatting |
 | `pretty.js` | Textbook-style drawing of expressions, cursor stops and template editing |
-| `plot.js` | Canvas plots, pan and zoom, function tables |
+| `plot.js` | Canvas plots of functions, polar and parametric curves, shaded integrals, pan and zoom, tables |
+| `sliders.js` | Sliders for the variables a graph reads, and their animation |
 
 Keep calculations local and the published files self-contained. For new math functions, cover invalid inputs as well as a typical calculation. Check whether the function belongs in the **math** menu and [guide](docs/guide.md).
 
@@ -39,7 +40,7 @@ python3 -m playwright install chromium
 python3 tests/browser.py
 ```
 
-The browser suite covers input, modes, history, pop-out, graph rendering, tables, and control visibility at 14 sizes. It checks copy icon alignment, repeat visits, history retention and storage fallback. It also simulates taps in a mobile Chromium viewport. Check touch behavior on your target devices before release.
+The browser suite covers input, modes, history, pop-out, graph rendering, tables, and control visibility at 14 sizes. It also covers exact answers, constants, shaded integrals, sliders, and polar and parametric graphs. It checks copy icon alignment, repeat visits, history retention and storage fallback. It also simulates taps in a mobile Chromium viewport. Check touch behavior on your target devices before release.
 
 ## Before opening a pull request
 
