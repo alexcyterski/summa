@@ -83,6 +83,13 @@
     <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
+    <!-- Fetch the app's modules in parallel rather than after app.js is parsed. -->
+    <link rel="modulepreload" href="math.js" />
+    <link rel="modulepreload" href="ui.js" />
+    <link rel="modulepreload" href="history.js" />
+    <link rel="modulepreload" href="keypad.js" />
+    <link rel="modulepreload" href="plot.js" />
+    <link rel="modulepreload" href="pretty.js" />
   </head>
   <body>
     <header>

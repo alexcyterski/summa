@@ -1,5 +1,6 @@
 """Integration tests against an isolated static server and headless Chromium."""
 import json
+import re
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -45,12 +46,24 @@ def check_metadata(page):
         assert size == [width, height], (src, size)
 
 
+def check_preloads(page):
+    """Every module the app imports is preloaded, so none waits on its importer."""
+    public = Path(__file__).resolve().parents[1] / "public"
+    imported = set()
+    for script in public.glob("*.js"):
+        imported |= set(re.findall(r"from '\./([\w-]+\.js)'", script.read_text()))
+    preloaded = set(page.eval_on_selector_all(
+        'link[rel="modulepreload"]', "links => links.map(l => l.getAttribute('href'))"))
+    assert imported == preloaded, (imported, preloaded)
+
+
 def check(page, url):
     page.set_default_timeout(3000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     check_metadata(page)
+    check_preloads(page)
     entry = page.locator("#entry")
     keyboard = page.keyboard
     press = keyboard.press
@@ -489,6 +502,14 @@ def check_math_print(browser, url):
     }))""")
     page.mouse.click(x, y)
     assert cursor() == 2
+    # A narrower window refits the expression without waiting for a keystroke.
+    page.set_viewport_size({"width": 1280, "height": 800})
+    keyboard.type("123456789+987654321")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_function("""() => {
+        const v = document.querySelector('#entry-view')
+        return v.firstElementChild.offsetWidth <= v.clientWidth
+    }""")
     press("Escape")
     page.click("#history")
     expect(page.locator("dialog .row .math .big")).to_have_count(1)

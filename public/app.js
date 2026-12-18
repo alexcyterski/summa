@@ -65,6 +65,7 @@ const input = () => (view === 'calc' ? entry : equation)
 function fitEntry(box) {
   box.style.fontSize = ''
   const content = box.firstElementChild
+  if (!box.clientWidth || !content.offsetWidth) return
   const base = parseFloat(getComputedStyle(box).fontSize)
   const room = $('#screen').clientHeight * (previous.textContent ? 0.52 : 0.72)
   const scale = Math.min(
@@ -79,6 +80,8 @@ const fields = new Map([
   [equation, mathField(equation, $('#equation-view'))],
 ])
 const field = () => fields.get(input())
+// Refit the expression when rotation or a window resize changes the space.
+new ResizeObserver(() => caret(true)).observe($('#screen'))
 function focus() {
   input().focus({ preventScroll: true })
 }
@@ -420,29 +423,32 @@ $('#expand').onclick = () => {
   focus()
 }
 
-function caret() {
+// Draw the visible field. It skips the work when nothing has changed, so
+// the selectionchange that follows each edit costs nothing.
+function caret(force = false) {
   $('#copy').hidden = !entry.value
-  for (const f of fields.values()) f.update()
+  field().update(force)
 }
 function refresh() {
-  caret()
   if (view !== 'calc') {
     curves[index] = equation.value
     draw()
   } else {
     $('.readout').classList.toggle('result', done)
-    if (done) return
-    previous.textContent = ''
-    if (entry.value && !/rand/i.test(entry.value)) {
-      try {
-        const result = calculate(entry.value, angle, { ...vars })
-        if (String(result) !== entry.value) paint(previous, format(result, mode), '= ')
-      } catch {
-        /* Incomplete input */
+    if (!done) {
+      previous.textContent = ''
+      if (entry.value && !/rand/i.test(entry.value)) {
+        try {
+          const result = calculate(entry.value, angle, { ...vars })
+          if (String(result) !== entry.value) paint(previous, format(result, mode), '= ')
+        } catch {
+          /* Incomplete input */
+        }
       }
     }
-    fields.get(entry).update()
   }
+  // Draw after the preview line is set, since the fit depends on it.
+  caret(view === 'calc')
 }
 function replace(value) {
   input().value = value
@@ -723,7 +729,7 @@ for (const el of [entry, equation]) {
     if (el === entry && done) entry.select()
   }
 }
-document.addEventListener('selectionchange', caret)
+document.addEventListener('selectionchange', () => caret())
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.ctrlKey || e.metaKey || e.isComposing) return
   const k = e.key

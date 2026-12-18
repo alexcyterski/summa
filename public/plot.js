@@ -45,9 +45,12 @@ export function plotter(getState, choose) {
     $('#curve').textContent = labels[index]
     $('#curve').style.color = color(index)
     const fns = curves.map((text, i) => getFn(i, text, angle))
+    // One scope per frame: only x changes between samples.
+    const scope = { ...vars }
     function sample(i, x) {
       try {
-        return fns[i]({ ...vars, x }, 1024)
+        scope.x = x
+        return fns[i](scope, 1024)
       } catch {
         return NaN
       }
@@ -71,7 +74,8 @@ export function plotter(getState, choose) {
         rows += '</tr>'
       }
       if (!rows)
-        rows = '<tr><td colspan="5" class="empty-table">Enter a valid start and nonzero step</td></tr>'
+        rows =
+          '<tr><td colspan="5" class="empty-table">Enter a valid start and nonzero step</td></tr>'
       $('table').innerHTML = html + rows + '</tbody>'
       return
     }
@@ -79,9 +83,16 @@ export function plotter(getState, choose) {
       h = canvas.clientHeight,
       dpr = window.devicePixelRatio
     if (!w || !h) return
-    canvas.width = w * dpr
-    canvas.height = h * dpr
-    ctx.scale(dpr, dpr)
+    // Resizing reallocates the bitmap, so do it only when the size changes.
+    const pw = Math.round(w * dpr),
+      ph = Math.round(h * dpr)
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw
+      canvas.height = ph
+    }
+    ctx.setTransform(pw / w, 0, 0, ph / h, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+    ctx.lineWidth = ctx.globalAlpha = 1
     const style = getComputedStyle(canvas),
       css = (n) => style.getPropertyValue('--' + n)
     const scale = pixels(),
@@ -202,7 +213,10 @@ export function plotter(getState, choose) {
   }
   function movePinch() {
     const [[ax, ay], [bx, by]] = [...pointers.values()]
-    unit = Math.max(1e-5, Math.min(1e5, (pinch.unit * Math.hypot(bx - ax, by - ay)) / pinch.distance))
+    unit = Math.max(
+      1e-5,
+      Math.min(1e5, (pinch.unit * Math.hypot(bx - ax, by - ay)) / pinch.distance),
+    )
     const scale = pixels()
     if (!scale) return
     cx = pinch.x - ((ax + bx) / 2 - canvas.clientWidth / 2) / scale

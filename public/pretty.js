@@ -363,16 +363,15 @@ export function render(container, text, { caret = null, selection = null, placeh
     // offset the inner position wins: that is where typed text will go.
     const desc = { row, el, items: [], stops: [] }
     rows.push(desc)
-    for (const item of row.items) {
+    const position = new Map()
+    row.items.forEach((item, k) => {
       const node = itemElement(item)
+      position.set(item, k)
       desc.items.push(node)
       el.append(node)
-    }
-    const at = (item, after) => {
-      if (!item) return null
-      const k = row.items.indexOf(item) + (after ? 1 : 0)
-      return desc.items[k] || null
-    }
+    })
+    const at = (item, after) =>
+      item ? desc.items[position.get(item) + (after ? 1 : 0)] || null : null
     if (row.slot && row.s != null) desc.stops.push([row.s, at(ranged[0])])
     for (const item of ranged) desc.stops.push([item.s, at(item)], [item.e, at(item, true)])
     if (row.slot && row.e != null) {
@@ -492,12 +491,18 @@ function matchingParens(text) {
 // cursor.
 export function mathField(input, view, { fit, onSelect } = {}) {
   let layout = null,
+    drawn = null,
     dragFrom = null,
     tapped = null
-  function update() {
+  // Redraw only when the text, selection or focus changed, or when forced
+  // because the space to fit into changed.
+  function update(force = false) {
     const focused = document.activeElement === input
     const a = input.selectionStart ?? input.value.length,
       b = input.selectionEnd ?? a
+    const state = [input.value, a, b, focused, input.placeholder].join('\u0000')
+    if (!force && layout && state === drawn) return
+    drawn = state
     layout = render(view, input.value, {
       caret: focused && a === b ? a : null,
       selection: a !== b ? [a, b] : null,
@@ -549,6 +554,7 @@ export function mathField(input, view, { fit, onSelect } = {}) {
     select(dragFrom, offsetAt(e.clientX, e.clientY))
   })
   input.addEventListener('pointerup', () => (dragFrom = null))
+  input.addEventListener('pointercancel', () => (dragFrom = tapped = null))
   input.addEventListener('mousedown', (e) => e.preventDefault())
   // Touch browsers place their own caret after the tap; put ours back.
   input.addEventListener('click', () => {
