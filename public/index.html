@@ -118,6 +118,7 @@
       <section id="screen" aria-label="Display">
         <div class="readout">
           <div id="line">
+            <span id="entry-view" class="math" aria-hidden="true"></span>
             <input
               id="entry"
               inputmode="none"
@@ -136,15 +137,18 @@
         <div class="plot" hidden>
           <div class="formula">
             <button id="curve" title="Choose function">Y₁</button>=
-            <input
-              id="equation"
-              aria-label="Function of x"
-              maxlength="256"
-              placeholder="Enter function of x"
-              inputmode="none"
-              spellcheck="false"
-              autocomplete="off"
-            />
+            <span class="field">
+              <span id="equation-view" class="math" aria-hidden="true"></span>
+              <input
+                id="equation"
+                aria-label="Function of x"
+                maxlength="256"
+                placeholder="Enter function of x"
+                inputmode="none"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </span>
             <button id="plot-angle" title="Angle unit">RAD</button>
             <button id="expand" data-icon="expand" aria-label="Toggle keypad" aria-pressed="false"></button>
           </div>

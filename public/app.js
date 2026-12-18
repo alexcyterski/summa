@@ -3,6 +3,7 @@ import { icon, decorate, catalog, $ } from './ui.js'
 import { createHistory } from './history.js'
 import { keypad } from './keypad.js'
 import { plotter } from './plot.js'
+import { mathField, paint } from './pretty.js'
 
 decorate()
 const entry = $('#entry'),
@@ -60,6 +61,24 @@ window.addEventListener('storage', (event) => {
   }
 })
 const input = () => (view === 'calc' ? entry : equation)
+// Shrink long or tall expressions to fit the display, down to a legible size.
+function fitEntry(box) {
+  box.style.fontSize = ''
+  const content = box.firstElementChild
+  const base = parseFloat(getComputedStyle(box).fontSize)
+  const room = $('#screen').clientHeight * (previous.textContent ? 0.52 : 0.72)
+  const scale = Math.min(
+    1,
+    (box.clientWidth - 4) / content.offsetWidth,
+    room / content.offsetHeight,
+  )
+  if (scale < 1) box.style.fontSize = Math.max(19, base * scale) + 'px'
+}
+const fields = new Map([
+  [entry, mathField(entry, $('#entry-view'), { fit: fitEntry })],
+  [equation, mathField(equation, $('#equation-view'))],
+])
+const field = () => fields.get(input())
 function focus() {
   input().focus({ preventScroll: true })
 }
@@ -210,6 +229,7 @@ $('#history').onclick = () => {
     clear.classList.add('secondary')
     log.forEach(([text, value], i) => {
       const item = row(text, () => replace(text), '', recall > 0 && i === recall - 1)
+      paint(item.firstChild, text, '', '', true)
       const result = document.createElement('strong')
       result.textContent = format(value, mode)
       item.append(result)
@@ -401,8 +421,8 @@ $('#expand').onclick = () => {
 }
 
 function caret() {
-  $('#line').classList.toggle('empty', !entry.value)
   $('#copy').hidden = !entry.value
+  for (const f of fields.values()) f.update()
 }
 function refresh() {
   caret()
@@ -410,21 +430,18 @@ function refresh() {
     curves[index] = equation.value
     draw()
   } else {
-    $('#line').style.fontSize =
-      entry.value.length > 6
-        ? 'clamp(19px, ' + 145 / entry.value.length + 'cqw, var(--display-size))'
-        : ''
     $('.readout').classList.toggle('result', done)
     if (done) return
     previous.textContent = ''
     if (entry.value && !/rand/i.test(entry.value)) {
       try {
         const result = calculate(entry.value, angle, { ...vars })
-        if (String(result) !== entry.value) previous.textContent = '= ' + format(result, mode)
+        if (String(result) !== entry.value) paint(previous, format(result, mode), '= ')
       } catch {
         /* Incomplete input */
       }
     }
+    fields.get(entry).update()
   }
 }
 function replace(value) {
@@ -445,16 +462,61 @@ function insert(text, typing = false) {
   }
   // Disambiguate adjoining identifiers and Euler's number from exponent notation.
   const before = el.value.slice(0, el.selectionStart)
+  const selected = el.value.slice(el.selectionStart, el.selectionEnd)
   if (
     (text === 'e' && !typing && /[0-9.]$/.test(before)) ||
     (!typing && /^[a-z]/i.test(text) && text !== 'E' && /[a-z]$/i.test(before))
   )
     text = '×' + text
+  // Fractions and powers open a box for the cursor, as on a MathPrint
+  // calculator; the arrow keys or a closing parenthesis leave it.
+  let back = 0
+  if (text === '/') {
+    if (selected) text = '(' + selected + ')/()'
+    else if (/[\w.)!%πτ²³]$/.test(before)) text = '/()'
+    else [text, back] = ['()/()', 3]
+    back += 1
+  } else if (text === '^') {
+    text = '^()'
+    back = 1
+  } else if (text === ',' && !selected) {
+    // A comma only separates function arguments, so step out of any
+    // exponent or fraction box that ends at the cursor first.
+    let at = el.selectionEnd
+    while (el.value[at] === ')' && !isCall(el.value, at)) at++
+    el.setSelectionRange(at, at)
+  } else if (text === ')' && !selected && el.value[el.selectionEnd] === ')') {
+    el.setSelectionRange(el.selectionEnd + 1, el.selectionEnd + 1)
+    focus()
+    return refresh()
+  }
   if (el.value.length + text.length - (el.selectionEnd - el.selectionStart) > el.maxLength)
     return toast('Expression too long')
   el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end')
+  if (back) el.setSelectionRange(el.selectionEnd - back, el.selectionEnd - back)
   focus()
-  if (el.selectionEnd === el.value.length) el.scrollLeft = el.scrollWidth
+  refresh()
+}
+// Whether the parenthesis closing at `at` belongs to a function call.
+function isCall(text, at) {
+  let depth = 0
+  for (let k = at; k >= 0; k--) {
+    if (text[k] === ')') depth++
+    else if (text[k] === '(' && --depth === 0)
+      return /(?:[a-z]{2,}\d*|[√∛])$/i.test(text.slice(0, k))
+  }
+  return true
+}
+// Replace the whole text and place the cursor, as Backspace does.
+function edit(value, at) {
+  const el = input()
+  el.value = value
+  el.setSelectionRange(at, at)
+  if (view === 'calc') {
+    done = false
+    recall = 0
+  }
+  focus()
   refresh()
 }
 // Finish any outstanding groups when Enter is pressed.
@@ -477,7 +539,7 @@ function evaluate() {
     historyStore.add(text, result)
     recall = 0
     done = true
-    previous.textContent = text + ' ='
+    paint(previous, text, '', ' =')
     previous.scrollLeft = previous.scrollWidth
     entry.value = format(result, mode)
     refresh()
@@ -513,7 +575,8 @@ function sign() {
   el.setSelectionRange(end + (neg ? -1 : 1), end + (neg ? -1 : 1))
   caret()
 }
-function moveVertical(direction) {
+function moveVertical(direction, history = false) {
+  if (!history && field().vertical(direction)) return
   if (view !== 'calc') {
     index = (index - direction + curves.length) % curves.length
     equation.value = curves[index]
@@ -548,12 +611,11 @@ function act(action, typing = false) {
     case 'left':
     case 'right': {
       if (view === 'graph' && draw.moveTrace(action === 'left' ? -1 : 1)) return
-      const pos = action === 'left' ? Math.max(0, el.selectionStart - 1) : el.selectionEnd + 1
-      el.setSelectionRange(pos, pos)
-      return
+      return field().move(action === 'left' ? -1 : 1)
     }
-    case 'up':
     case 'recall':
+      return moveVertical(1, true)
+    case 'up':
       return moveVertical(1)
     case 'down':
       return moveVertical(-1)
@@ -596,6 +658,8 @@ function act(action, typing = false) {
       row('Store a value', null, 'Enter a number, then sto→')
       row('Recall an entry', null, 'Use the up and down arrows')
       row('Edit a formula', null, 'Use the left and right arrows')
+      row('Fractions', null, 'Tap 2nd, then Y=, or type /')
+      row('Powers', null, 'Tap ^, then → to leave the exponent')
       row('Graph a function', null, 'Tap graph and type sin(x)')
       row('Trace a curve', null, 'Tap trace, then use ← and →')
       row('View a table', null, 'Tap 2nd, then graph')
@@ -616,8 +680,13 @@ function act(action, typing = false) {
       return replace('')
     case 'back':
       if (view === 'calc' && done) return replace('')
-      if (el.selectionEnd === el.selectionStart && el.selectionStart)
-        el.setSelectionRange(el.selectionStart - 1, el.selectionEnd)
+      if (el.selectionEnd === el.selectionStart) {
+        const step = field().back()
+        if (!step) return
+        if (step.move == null) return edit(step.value, step.caret)
+        el.setSelectionRange(step.move, step.move)
+        return caret()
+      }
       return insert('')
     case 'more':
       return functions()
@@ -694,6 +763,14 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     return shortcuts()
   }
+  if (
+    (k === 'ArrowLeft' || k === 'ArrowRight') &&
+    !e.shiftKey &&
+    (e.target === entry || e.target === equation)
+  ) {
+    e.preventDefault()
+    return act(k === 'ArrowLeft' ? 'left' : 'right')
+  }
   if (['ArrowUp', 'ArrowDown'].includes(k)) {
     e.preventDefault()
     return moveVertical(k === 'ArrowUp' ? 1 : -1)
@@ -708,7 +785,7 @@ document.addEventListener('keydown', (e) => {
     Escape: 'clear',
     Backspace: 'back',
     '*': '×',
-    '/': '÷',
+    '/': '/',
     '-': '−',
   }
   const action = map[k] || k

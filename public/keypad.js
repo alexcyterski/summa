@@ -19,7 +19,7 @@ const faces = {
   minus: ['−', '−'],
   plus: ['+', '+', 'mem', 'variables'],
   enter: ['enter', 'equals', 'entry', 'recall'],
-  formula: ['Y=', 'formula', 'plot', 'graph'],
+  formula: ['Y=', 'formula', 'n/d', '/'],
   window: ['window', 'window', 'tblset', 'tableSetup'],
   zoom: ['zoom', 'zoom', 'format', 'format'],
   trace: ['trace', 'trace', 'calc', 'calc'],

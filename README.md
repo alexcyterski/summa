@@ -19,7 +19,7 @@ Type an expression or tap a key. Summa opens ready for input, fills a phone scre
 
 ## Try it
 
-- **Calculate** · Type `sqrt(3^2+4^2)` and press Enter. Use **2nd** for alternate keys or **math** for statistics, probability, and numerical calculus.
+- **Calculate** · Type `sqrt(3^2+4^2)` and press Enter. Fractions, powers, roots and integrals are drawn as you would write them; type `/` or tap **2nd** then **Y=** for a stacked fraction. Use **2nd** for alternate keys or **math** for statistics, probability, and numerical calculus.
 - **Graph** · Tap **graph** and enter `sin(x)` in radians. Select **Y₁** to add up to three more curves. Drag to pan, pinch to zoom, and tap to trace.
 - **Table** · Tap **2nd** then **graph** to compare the same functions at a starting value and interval you choose.
 

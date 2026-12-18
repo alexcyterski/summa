@@ -403,6 +403,104 @@ def check_pinch(page):
     assert abs(restored - start) < start * 0.02 and abs(x) < 0.05, (start, restored, x)
 
 
+def check_math_print(browser, url):
+    """Two-dimensional display: templates, cursor moves, Backspace and taps."""
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.set_default_timeout(3000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    entry, view, keyboard = page.locator("#entry"), page.locator("#entry-view"), page.keyboard
+    press = keyboard.press
+
+    def key(action):
+        page.locator(f'#keys [data-action="{action}"]').click()
+
+    def cursor():
+        return page.evaluate("document.querySelector('#entry').selectionStart")
+
+    # Typing / builds a fraction; the arrow key leaves the denominator.
+    keyboard.type("1/2")
+    expect(entry).to_have_value("1/(2)")
+    expect(view.locator(".frac .num")).to_have_text("1")
+    expect(view.locator(".frac .den")).to_have_text("2")
+    press("ArrowRight")
+    keyboard.type("+3")
+    expect(entry).to_have_value("1/(2)+3")
+    press("Enter")
+    expect(entry).to_have_value("3.5")
+    expect(page.locator("#previous .frac")).to_have_count(1)
+    # ^ raises the cursor until → or a closing parenthesis.
+    press("Escape")
+    keyboard.type("2^3+1")
+    expect(entry).to_have_value("2^(3+1)")
+    expect(view.locator(".sup")).to_have_text("3+1")
+    keyboard.type(")*2")
+    press("Enter")
+    expect(entry).to_have_value("32")
+    # The n/d key opens an empty fraction; ↓ and ↑ move between its parts.
+    press("Escape")
+    key("shift")
+    key("/")
+    keyboard.type("3")
+    key("down")
+    keyboard.type("4")
+    key("up")
+    assert cursor() == 2
+    key("down")
+    key("right")
+    key("+")
+    keyboard.type("1")
+    expect(entry).to_have_value("(3)/(4)+1")
+    press("Enter")
+    expect(entry).to_have_value("1.75")
+    # Hidden brackets are skipped, so one press crosses into the denominator.
+    press("Escape")
+    keyboard.type("12/34")
+    press("Home")
+    for expected in [1, 2, 4, 5, 6, 7]:
+        press("ArrowRight")
+        assert cursor() == expected, (expected, cursor())
+    # Backspace steps into a template, empties it, then removes it.
+    press("Escape")
+    keyboard.type("5+√(4)")
+    for value in ["5+√(4)", "5+√()", "5+"]:
+        press("Backspace")
+        expect(entry).to_have_value(value)
+    press("Escape")
+    keyboard.type("sin(30)")
+    press("Home")
+    press("ArrowRight")
+    press("Backspace")
+    expect(entry).to_have_value("30")
+    # A comma leaves an exponent box, so linear typing still works.
+    press("Escape")
+    keyboard.type("integral(x^2,0,3)")
+    expect(view.locator(".big .upper")).to_have_text("3")
+    press("Enter")
+    expect(entry).to_have_value("9")
+    # Tapping the drawing puts the cursor next to the nearest character.
+    press("Escape")
+    keyboard.type("123+456")
+    expect(view).to_have_text("123+456")
+    x, y = page.evaluate("""() => new Promise(done => requestAnimationFrame(() => {
+        const r = document.querySelectorAll('#entry-view .g')[1].getBoundingClientRect()
+        done([r.left + r.width * 0.9, r.top + r.height / 2])
+    }))""")
+    page.mouse.click(x, y)
+    assert cursor() == 2
+    press("Escape")
+    page.click("#history")
+    expect(page.locator("dialog .row .math .big")).to_have_count(1)
+    expect(page.locator("dialog .row").filter(has_text="integral(x^(2),0,3)")).to_have_count(1)
+    press("Escape")
+    page.goto(url + "/#v=graph&y1=1%2F(1%2Bx%5E(2))")
+    expect(page.locator("#equation-view .frac .den .sup")).to_have_text("2")
+    assert not errors, errors
+    page.close()
+    print("Math display, templates and cursor movement passed.")
+
+
 def check_touch(browser, url):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.set_default_timeout(4000)
@@ -445,6 +543,7 @@ if __name__ == "__main__":
         url = f"http://127.0.0.1:{server.server_port}"
         check(browser.new_page(), url)
         check_touch(browser, url)
+        check_math_print(browser, url)
         check_persistence(browser, url)
         browser.close()
         server.shutdown()

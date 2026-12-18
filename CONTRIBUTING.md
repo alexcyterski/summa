@@ -16,6 +16,7 @@ Start the [local site](README.md#run-locally), then try a calculation with both 
 | `ui.js` | Function catalog and SVG icons |
 | `keypad.js` | Key definitions, alternate labels and responsive geometry |
 | `math.js` | Expression parser, numeric functions and result formatting |
+| `pretty.js` | Textbook-style drawing of expressions, cursor stops and template editing |
 | `plot.js` | Canvas plots, pan and zoom, function tables |
 
 Keep calculations local and the published files self-contained. For new math functions, cover invalid inputs as well as a typical calculation. Check whether the function belongs in the **math** menu and [guide](docs/guide.md).

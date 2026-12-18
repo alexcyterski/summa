@@ -2,6 +2,7 @@
 
 - Type immediately or tap the keys. Press **Enter** or **=** to evaluate. Missing closing parentheses are added on evaluation. Use **Backspace** to delete, **Escape** to clear, **↑ / ↓** to browse history, and **?** for shortcuts.
 - **2nd** activates the alternate legends for one keypress. **math** lists functions and their argument order. **sto→** stores the current expression's value. You can also type `a=12` and press Enter. Variable names are case-insensitive single letters except `e`, which is Euler's number.
+- Expressions are drawn as you would write them, like a MathPrint calculator: stacked fractions, raised powers, radicals, |x|, and ∫ or Σ with their limits. Type `/` or tap **2nd → Y=** (**n/d**) for a fraction and `^` for an exponent. Press **→** to leave the box and **↑ / ↓** to move between the top and bottom of a fraction. Backspace in an empty box removes it.
 - **RAD / DEG** controls trig input and inverse trig output. **FLOAT** opens decimal, scientific, and fraction display options. **Ans** and chained operations retain the underlying numeric value.
 - **graph** plots a function of x. Try `sin(x)` in radians. Select **Y₁** to switch between four functions. Clear an equation to remove its curve. Drag to pan, hover or tap to trace the selected curve, and use the wheel or zoom buttons to change scale. The corner icon toggles the keypad. Enter expands the graph.
 - **2nd → graph** opens the table, which uses the same functions. Edit Start and Step to generate 100 rows. Step must be nonzero.
@@ -26,9 +27,10 @@ On a phone, scientific functions and numbers share a five-column keypad. In wide
 | **2nd** | Use the blue label above a key once. For example, **2nd → ^** enters π. |
 | **alpha** | Enter a letter. Use **2nd → alpha** to lock letter entry, then **alpha** to unlock. |
 | **← / →** | Move the cursor. After **trace**, move the selected point along a graph. |
-| **↑ / ↓** | Recall expressions or cycle through the four graph functions. |
+| **↑ / ↓** | Move between the parts of a fraction. Elsewhere, recall expressions or cycle through the four graph functions. |
 | **Center hexagon** | Evaluate the expression, like **enter**. |
 | **Y=** | Choose a function to edit. |
+| **2nd → Y=** | Insert a fraction (**n/d**). The value before the cursor becomes the numerator. |
 | **window** | Set the graph center and visible width. |
 | **zoom** | Zoom in, zoom out or reset the view. |
 | **2nd → window** | Edit the table's starting value. |

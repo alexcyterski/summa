@@ -266,27 +266,27 @@ main {
   font-size: var(--display-size);
   position: relative;
 }
-#entry {
-  display: block;
+/* The inputs stay on top, invisible, for focus, typing and taps. */
+#entry,
+#equation {
+  position: absolute;
+  inset: 0;
   width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+#entry {
+  right: 2.6rem;
+  width: auto;
+}
+#entry-view {
+  display: block;
   line-height: 1.22;
   font-weight: 450;
   font-variant-numeric: tabular-nums;
+  padding: 0.04em 0;
 }
-.empty #entry {
-  caret-color: transparent;
-}
-.empty:before {
-  content: '';
-  position: absolute;
-  left: 1px;
-  height: 0.95em;
-  top: 12%;
-  width: max(2px, 0.055em);
-  border-radius: 2px;
-  background: var(--accent);
-  pointer-events: none;
-}
+
 #previous {
   color: var(--soft);
   font-size: clamp(13px, min(5vw, 16.5cqh), 36px);
@@ -506,9 +506,210 @@ main {
   padding: 3px 10px;
   border-bottom: 1px solid var(--edge);
 }
-.formula input {
+.field {
   flex: 1;
-  font: 1.16em monospace;
+  position: relative;
+  min-width: 0;
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+}
+#equation-view {
+  flex: 1;
+  font-size: 1.16em;
+  padding: 0.15em 0;
+}
+/* Two-dimensional math: fractions, powers, radicals and big operators. */
+.math {
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 1.15;
+  scrollbar-width: none;
+}
+.math .mrow {
+  display: inline-block;
+}
+.math .g.op {
+  margin: 0 0.12em;
+}
+.math .g.space {
+  white-space: pre;
+}
+.math .g.dx {
+  margin-left: 0.15em;
+}
+.math .mrow.empty:not(.fixed, .root)::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.72em;
+  vertical-align: -0.04em;
+  border: max(1px, 0.04em) dashed currentColor;
+  border-radius: 0.08em;
+  opacity: 0.45;
+}
+.math .frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  margin: 0 0.08em;
+  text-align: center;
+}
+.math .frac > .mrow {
+  display: block;
+  padding: 0 0.12em;
+}
+.math .frac > .num {
+  border-bottom: max(1.5px, 0.06em) solid currentColor;
+  padding-bottom: 0.04em;
+}
+.math .frac > .den {
+  padding-top: 0.06em;
+}
+.math .frac .frac {
+  font-size: 0.86em;
+}
+.math .sup {
+  font-size: 0.66em;
+  vertical-align: 0.78em;
+  margin-left: 0.04em;
+}
+.math .sup .sup {
+  font-size: 0.85em;
+}
+.math .sub {
+  font-size: 0.62em;
+  vertical-align: -0.3em;
+}
+.math .at {
+  border-left: max(1.5px, 0.055em) solid currentColor;
+  padding-left: 0.1em;
+  margin-left: 0.08em;
+}
+.math .at > .mrow {
+  font-size: 0.6em;
+  vertical-align: -0.6em;
+}
+.math .rad {
+  display: inline-block;
+  position: relative;
+  padding-left: 0.6em;
+  margin: 0 0.06em;
+}
+.math .rad.indexed {
+  padding-left: 0.78em;
+}
+.math .rad > .sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.62em;
+  height: 100%;
+  stroke-width: max(1.5px, 0.06em);
+  stroke-linecap: butt;
+}
+.math .rad.indexed > .sign {
+  left: 0.18em;
+}
+.math .rad > .body {
+  border-top: max(1.5px, 0.06em) solid currentColor;
+  padding: 0.07em 0.08em 0 0.04em;
+}
+.math .rad > .index {
+  position: absolute;
+  left: 0;
+  bottom: 48%;
+  font-size: 0.52em;
+}
+.math .paren {
+  display: inline-block;
+  position: relative;
+  padding: 0 0.34em;
+}
+.math .paren > svg {
+  position: absolute;
+  top: 0;
+  width: 0.34em;
+  height: 100%;
+  stroke-width: max(1.5px, 0.055em);
+}
+.math .paren > .open {
+  left: 0;
+}
+.math .paren > .close {
+  right: 0;
+}
+.math .abs > .mrow {
+  border: 0 solid currentColor;
+  border-width: 0 max(1.5px, 0.055em);
+  padding: 0 0.12em;
+  margin: 0 0.05em;
+}
+.math .big {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-right: 0.06em;
+}
+.math .big .symbol {
+  font-size: 1.55em;
+  line-height: 1.1;
+}
+.math .big .limits {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+}
+.math .big .limits > .mrow {
+  font-size: 0.62em;
+}
+.math .big.sigma {
+  flex-direction: column;
+}
+.math .big.sigma .limits {
+  display: contents;
+}
+.math .big.sigma .upper {
+  order: -1;
+}
+.math .big.sigma .symbol {
+  font-size: 1.25em;
+  line-height: 1;
+}
+.math .caret {
+  display: inline-block;
+  width: 0;
+  height: 1.08em;
+  vertical-align: -0.2em;
+  margin-right: calc(-1 * max(2px, 0.055em));
+  border-left: max(2px, 0.055em) solid var(--accent);
+  animation: blink 1.06s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.math .sel {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 0.1em;
+}
+.row .math {
+  display: block;
+  overflow-x: auto;
+}
+.math .placeholder {
+  color: var(--soft);
+  opacity: 0.75;
+}
+.source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 #curve {
   width: 3.2em;
@@ -849,6 +1050,9 @@ h3 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .math .caret {
+    animation: none;
+  }
   button,
   .key,
   #toast {
