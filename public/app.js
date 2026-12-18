@@ -3,7 +3,7 @@ import { icon, decorate, catalog, $ } from './ui.js'
 import { createHistory } from './history.js'
 import { keypad } from './keypad.js'
 import { plotter } from './plot.js'
-import { mathField, paint } from './pretty.js'
+import { mathField, paint, symbolic, templates } from './pretty.js'
 
 decorate()
 const entry = $('#entry'),
@@ -274,8 +274,12 @@ function functions(category) {
     const h = document.createElement('h3')
     h.textContent = section
     $('#contents').append(h)
-    for (const [name, args] of items)
-      row(name + '(', () => insert(name + '(' + (args ? '' : ')')), args)
+    for (const [name, args] of items) {
+      const item = row(name + '(', () => insert(name + '(' + (args ? '' : ')')), args)
+      // Show symbols as they will be drawn, such as ∫ with empty limits.
+      if (symbolic(name))
+        paint(item.firstChild, templates[name]?.[0] ?? name + '()', '', '', name + '(')
+    }
   }
 }
 function variables(store) {
@@ -466,9 +470,26 @@ function insert(text, typing = false) {
     done = false
     recall = 0
   }
-  // Disambiguate adjoining identifiers and Euler's number from exponent notation.
   const before = el.value.slice(0, el.selectionStart)
   const selected = el.value.slice(el.selectionStart, el.selectionEnd)
+  // Functions come with their closing parenthesis, and ∫, Σ and the like
+  // with every box, so the arrow keys and taps can reach each part.
+  // `back` is how far the cursor sits from the end of the inserted text.
+  let back = 0
+  const name = text.slice(0, -1)
+  if (!typing && name && text.endsWith('(')) {
+    ;[text, back] = Object.hasOwn(templates, name)
+      ? [templates[name][0], templates[name][0].length - templates[name][1]]
+      : [text + ')', 1]
+  } else if (typing && text === '(' && !selected) {
+    // Typed by name, the boxes fill in typing order, starting at the first.
+    const word = before.match(/[a-z]+$/i)?.[0].toLowerCase()
+    if (Object.hasOwn(templates, word)) {
+      text = templates[word][0].slice(word.length)
+      back = text.length - 1
+    }
+  }
+  // Disambiguate adjoining identifiers and Euler's number from exponent notation.
   if (
     (text === 'e' && !typing && /[0-9.]$/.test(before)) ||
     (!typing && /^[a-z]/i.test(text) && text !== 'E' && /[a-z]$/i.test(before))
@@ -476,7 +497,6 @@ function insert(text, typing = false) {
     text = '×' + text
   // Fractions and powers open a box for the cursor, as on a MathPrint
   // calculator; the arrow keys or a closing parenthesis leave it.
-  let back = 0
   if (text === '/') {
     if (selected) text = '(' + selected + ')/()'
     else if (/[\w.)!%πτ²³]$/.test(before)) text = '/()'
@@ -491,6 +511,12 @@ function insert(text, typing = false) {
     let at = el.selectionEnd
     while (el.value[at] === ')' && !isCall(el.value, at)) at++
     el.setSelectionRange(at, at)
+    // In a template, a comma moves to the next box instead of adding one.
+    if (el.value[at] === ',' && Object.hasOwn(templates, enclosing(el.value, at) ?? '')) {
+      el.setSelectionRange(at + 1, at + 1)
+      focus()
+      return refresh()
+    }
   } else if (text === ')' && !selected && el.value[el.selectionEnd] === ')') {
     el.setSelectionRange(el.selectionEnd + 1, el.selectionEnd + 1)
     focus()
@@ -502,6 +528,18 @@ function insert(text, typing = false) {
   if (back) el.setSelectionRange(el.selectionEnd - back, el.selectionEnd - back)
   focus()
   refresh()
+}
+// The name of the function whose parentheses contain offset `at`.
+function enclosing(text, at) {
+  let depth = 0
+  for (let k = at - 1; k >= 0; k--) {
+    if (text[k] === ')') depth++
+    else if (text[k] === '(' && depth-- === 0)
+      return text
+        .slice(0, k)
+        .match(/[a-z]+\d*$/i)?.[0]
+        .toLowerCase()
+  }
 }
 // Whether the parenthesis closing at `at` belongs to a function call.
 function isCall(text, at) {

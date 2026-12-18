@@ -538,7 +538,7 @@ main {
 .math .g.dx {
   margin-left: 0.15em;
 }
-.math .mrow.empty:not(.fixed, .root)::before {
+.math .mrow.empty:not(.fixed, .root)::after {
   content: '';
   display: inline-block;
   width: 0.5em;
@@ -657,7 +657,7 @@ main {
 }
 .math .big .limits {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   justify-content: space-between;
   align-self: stretch;
 }

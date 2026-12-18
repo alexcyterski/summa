@@ -25,6 +25,21 @@ const names = {
   invnorm: 'invNorm',
 }
 const operators = { '+': '+', '-': '−', '*': '×', '÷': '÷' }
+// Multi-box functions insert all their boxes at once, so each one is a place
+// the cursor can reach. The number is where the cursor starts: the first box
+// in reading order, such as the lower limit of an integral.
+export const templates = {
+  integral: ['integral(,,)', 10],
+  sigma: ['sigma(,,)', 7],
+  deriv: ['deriv(,)', 6],
+  root: ['root(,)', 5],
+  logbase: ['logbase(,)', 9],
+}
+// Whether a function is drawn as a symbol rather than its name.
+export const symbolic = (name) =>
+  Object.hasOwn(templates, name) ||
+  Object.hasOwn(names, name) ||
+  ['abs', 'sqrt', 'cbrt', 'exp'].includes(name)
 
 function lex(text) {
   const tokens = []
@@ -412,9 +427,10 @@ export function render(container, text, { caret = null, selection = null, placeh
       sign.textContent = item.sigma ? 'Σ' : '∫'
       const id = String(++pair)
       const limits = span('limits')
+      // Lower limit first, so the cursor visits it before the upper one.
       limits.append(
-        rowElement(item.upper, 'upper', { slot: 'up', pair: id }),
         rowElement(item.lower, 'lower', { slot: 'down', pair: id }),
+        rowElement(item.upper, 'upper', { slot: 'up', pair: id }),
       )
       el.append(sign, limits)
     } else if (item.t === 'box') {
@@ -437,13 +453,31 @@ export function render(container, text, { caret = null, selection = null, placeh
   for (const desc of rows)
     for (const [offset, before] of desc.stops) anchors.set(offset, { desc, before })
   const stops = [...anchors.keys()].sort((a, b) => a - b)
+  // The same stops in reading order, for the arrow keys. It differs from
+  // text order where the drawing reorders arguments, as ∫ and Σ do.
+  const here = new Map()
+  for (const offset of stops) {
+    const { desc, before } = anchors.get(offset)
+    if (!here.has(desc.el)) here.set(desc.el, [])
+    here.get(desc.el).push([before, offset])
+  }
+  const order = []
+  const walk = (el) => {
+    const marks = here.get(el) || []
+    for (const child of el.children) {
+      for (const [before, offset] of marks) if (before === child) order.push(offset)
+      walk(child)
+    }
+    for (const [before, offset] of marks) if (!before) order.push(offset)
+  }
+  walk(root)
   let caretEl = null
   if (caret != null && stops.length) {
     const { desc, before } = anchors.get(nearest(stops, caret))
     caretEl = span('caret')
     desc.el.insertBefore(caretEl, before)
   }
-  return { anchors, stops, glyphs, caret: caretEl }
+  return { anchors, stops, order, glyphs, caret: caretEl }
 }
 
 // Draw a read-only expression, e.g. in history. The source text stays
@@ -456,7 +490,7 @@ export function paint(el, text, before = '', after = '', label = false) {
     view.ariaHidden = 'true'
     const source = document.createElement('span')
     source.className = 'source'
-    source.textContent = text
+    source.textContent = label === true ? text : label
     el.replaceChildren(before, view, source, after)
   } else el.replaceChildren(before, view, after)
 }
@@ -535,6 +569,14 @@ export function mathField(input, view, { fit, onSelect } = {}) {
     }
     return best
   }
+  // The neighbouring stop in reading order. An offset that is not a stop,
+  // such as one set by the browser, steps in text order instead.
+  function step(at, direction) {
+    const k = layout.order.indexOf(at)
+    if (k !== -1) return layout.order[k + direction]
+    if (direction < 0) return layout.stops.findLast((s) => s < at)
+    return layout.stops.find((s) => s > at)
+  }
   function select(a, b = a) {
     input.setSelectionRange(Math.min(a, b), Math.max(a, b), a > b ? 'backward' : 'forward')
     update()
@@ -570,8 +612,7 @@ export function mathField(input, view, { fit, onSelect } = {}) {
         b = input.selectionEnd
       let to
       if (a !== b) to = direction < 0 ? a : b
-      else if (direction < 0) to = layout.stops.findLast((s) => s < a) ?? a
-      else to = layout.stops.find((s) => s > a) ?? a
+      else to = step(a, direction) ?? a
       select(to)
     },
     // Move between the top and bottom of a fraction or a pair of limits.
@@ -611,17 +652,20 @@ export function mathField(input, view, { fit, onSelect } = {}) {
     back() {
       const text = input.value,
         c = input.selectionStart
+      // Deletion works on the text before the cursor; moves follow the
+      // drawing, so leaving the integrand goes to the upper limit.
       const prev = layout.stops.findLast((s) => s < c)
-      if (prev == null) return null
+      const back = step(c, -1) ?? prev
+      if (prev == null) return back == null ? null : { move: back }
       const here = layout.anchors.get(c)
       const owner = here?.desc.row.owner
       if (owner && here.desc.row.s === c) {
         const empty = owner.rows.every((r) => !r.items.some((item) => item.s != null))
-        if (!empty) return { move: prev }
+        if (!empty) return { move: back }
         const [s, e] = owner.del || [owner.s, owner.e]
         return { value: text.slice(0, s) + text.slice(e), caret: s }
       }
-      if (!layout.glyphs.some((g) => g.s < c && g.e > prev)) return { move: prev }
+      if (!layout.glyphs.some((g) => g.s < c && g.e > prev)) return { move: back }
       const match = matchingParens(text)
       const cut = new Set()
       for (let k = prev; k < c; k++) {
