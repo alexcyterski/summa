@@ -16,7 +16,17 @@ git push -u origin main
 
 ## Cloudflare Pages
 
-1. In **Workers & Pages**, create a Pages project and connect the Git repository. Use the [settings in the README](../README.md#deploy-on-cloudflare-pages).
+Every file needed by the browser is in [public/](../public/).
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Framework preset | None |
+| Root directory | Repository root |
+| Build command | Leave blank, or use `exit 0` if required |
+| Build output directory | `public` |
+
+1. In **Workers & Pages**, create a Pages project and connect the Git repository using the settings above.
 2. Check the deployment on the assigned Pages URL. Open Calculator, Graph, and Table and try the keyboard.
 3. For the apex domain `summa.page`, add the domain to the same Cloudflare account as the Pages project and activate its Cloudflare nameservers. Preserve existing DNS records, including any mail records.
 4. In the Pages project, open **Custom domains**, add `summa.page`, and follow the DNS prompts. Wait for the domain and certificate to become active.

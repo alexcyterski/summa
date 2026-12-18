@@ -39,20 +39,6 @@ Open [localhost:3000](http://127.0.0.1:3000/). On Windows, use `py -3` in place 
 
 Run `npm test` with Node.js 20 or later. The math tests use the built-in Node test runner and require no package installation. See [Contributing](CONTRIBUTING.md#tests) for the Chromium suite and [the guide](docs/guide.md#numerical-scope) for numerical limits.
 
-## Deploy on Cloudflare Pages
-
-Connect the Git repository to a new **Pages** project. Every file needed by the browser is in [public/](public/).
-
-| Setting | Value |
-| --- | --- |
-| Production branch | `main` |
-| Framework preset | None |
-| Root directory | Repository root |
-| Build command | Leave blank, or use `exit 0` if required |
-| Build output directory | `public` |
-
-See the [deployment guide](docs/deploy.md) for custom domains, search indexing, and deploying a fork.
-
 ## License
 
 [MIT](LICENSE) © 2026 Summa contributors
