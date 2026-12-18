@@ -2,6 +2,7 @@
 const key = 'summa-history'
 const maxEntries = 100
 const lifetime = 30 * 24 * 60 * 60 * 1000
+const clockSkew = 60 * 1000
 
 function decode(raw, now) {
   let entries
@@ -21,7 +22,7 @@ function decode(raw, now) {
         item[0].length <= 512 &&
         Number.isFinite(item[1]) &&
         Number.isSafeInteger(item[2]) &&
-        item[2] <= now &&
+        item[2] <= now + clockSkew &&
         item[2] > now - lifetime,
     )
     .slice(0, maxEntries)

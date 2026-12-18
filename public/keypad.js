@@ -224,12 +224,49 @@ function layout(container, nodes) {
 
 export function keypad(container, act, icon) {
   const nodes = {}
+  const repeatable = new Set(['back', 'left', 'right'])
   function button(parent, action, caption) {
     const b = document.createElement('button')
     b.dataset.action = action
     b.ariaLabel = caption
-    b.onpointerdown = (e) => e.preventDefault()
-    b.onclick = () => act(b.dataset.action)
+    let hold,
+      repeat,
+      repeated = false
+    const stop = () => {
+      clearTimeout(hold)
+      clearInterval(repeat)
+      hold = repeat = undefined
+    }
+    b.onpointerdown = (e) => {
+      e.preventDefault()
+      stop()
+      repeated = false
+      if (e.button !== 0 || !repeatable.has(b.dataset.action)) return
+      hold = setTimeout(() => {
+        if (!repeatable.has(b.dataset.action)) return
+        repeated = true
+        act(b.dataset.action)
+        repeat = setInterval(() => {
+          if (repeatable.has(b.dataset.action)) act(b.dataset.action)
+          else stop()
+        }, 75)
+      }, 400)
+    }
+    b.onpointerup = () => {
+      stop()
+      if (repeated) setTimeout(() => (repeated = false), 0)
+    }
+    b.onpointercancel = b.onpointerleave = () => {
+      stop()
+      repeated = false
+    }
+    b.onclick = () => {
+      if (repeated) {
+        repeated = false
+        return
+      }
+      act(b.dataset.action)
+    }
     parent.append(b)
     return b
   }

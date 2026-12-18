@@ -230,6 +230,7 @@ aside svg {
   transform: translateY(-22%) rotate(45deg);
 }
 nav button[aria-pressed='true'],
+#expand[aria-pressed='true'],
 button:hover {
   background-color: var(--tint);
   color: var(--accent);
@@ -523,6 +524,9 @@ canvas {
   touch-action: none;
   cursor: crosshair;
 }
+canvas.dragging {
+  cursor: grabbing;
+}
 .zoom {
   position: absolute;
   right: 8px;
@@ -589,6 +593,10 @@ th {
   padding: 6px;
   border-right: 1px solid var(--edge);
   border-bottom: 1px solid var(--edge);
+}
+.empty-table {
+  color: var(--soft);
+  padding: 18px;
 }
 main.plotting {
   grid-template-rows: 42fr 58fr;
@@ -691,6 +699,11 @@ h3 {
   color: var(--base);
   border-radius: 20px;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.15s;
+}
+#toast:empty {
+  opacity: 0;
 }
 #plot-angle {
   font: 600 13px monospace;
@@ -796,5 +809,15 @@ h3 {
 @media (max-height: 380px) and (max-aspect-ratio: 11/10) {
   .key {
     font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .key,
+  #toast {
+    transition: none;
+  }
+  button:active {
+    transform: none;
   }
 }

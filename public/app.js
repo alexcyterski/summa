@@ -19,6 +19,7 @@ let view = 'calc',
   alpha = false,
   recall = 0,
   draft = '',
+  lastExpr = '',
   timer
 function load(key, fallback) {
   try {
@@ -63,21 +64,27 @@ function focus() {
   input().focus({ preventScroll: true })
 }
 function toast(message) {
-  $('#toast').textContent = message
-  $('#toast').hidden = false
+  const el = $('#toast')
+  el.textContent = ''
+  requestAnimationFrame(() => (el.textContent = message))
   clearTimeout(timer)
-  timer = setTimeout(() => ($('#toast').hidden = true), 1600)
+  timer = setTimeout(() => (el.textContent = ''), 1600)
 }
 
 function menu(title) {
   $('#title').textContent = title
   $('#contents').replaceChildren()
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
+  queueMicrotask(() => {
+    if (dialog.open)
+      (dialog.querySelector('#contents input, .row.active, #contents button') || $('#close')).focus()
+  })
 }
 function row(text, callback, detail = '', active = false) {
   const item = document.createElement(callback ? 'button' : 'div')
   item.className = 'row' + (active ? ' active' : '')
+  if (active && callback) item.ariaCurrent = 'true'
   const label = document.createElement('span')
   label.textContent = text
   item.append(label)
@@ -121,6 +128,7 @@ $('#theme').onclick = () => {
     const swatch = document.createElement('span')
     swatch.dataset.theme = id
     swatch.className = 'swatch'
+    swatch.ariaHidden = 'true'
     swatch.innerHTML = '<i></i><i></i><i></i>'
     item.append(swatch)
   }
@@ -285,6 +293,10 @@ const draw = plotter(
     )
   },
 )
+function setExpanded(expanded) {
+  main.classList.toggle('expanded', expanded)
+  $('#expand').ariaPressed = String(expanded)
+}
 function switchView(next) {
   draw.stopTrace()
   view = next
@@ -292,7 +304,7 @@ function switchView(next) {
   for (const b of document.querySelectorAll('nav button'))
     b.ariaPressed = String(b.dataset.view === view)
   main.classList.toggle('plotting', !calc)
-  main.classList.toggle('expanded', !calc && window.innerHeight < 400)
+  setExpanded(!calc && window.innerHeight < 400)
   $('.plot').hidden = calc
   $('nav').hidden = calc
   $('.toolbar').hidden = $('.readout').hidden = !calc
@@ -304,7 +316,7 @@ function switchView(next) {
 for (const b of document.querySelectorAll('nav button'))
   b.onclick = () => switchView(b.dataset.view)
 $('#expand').onclick = () => {
-  main.classList.toggle('expanded')
+  setExpanded(!main.classList.contains('expanded'))
   focus()
 }
 
@@ -373,14 +385,15 @@ function complete(text) {
 function evaluate() {
   if (view !== 'calc') {
     replace(complete(equation.value))
-    if (view === 'graph') main.classList.add('expanded')
+    if (view === 'graph') setExpanded(true)
     return
   }
-  if (done || !entry.value) return
-  const text = complete(entry.value)
+  const text = done ? lastExpr : complete(entry.value)
+  if (!text) return
   try {
     const result = calculate(text, angle, vars)
     vars.ans = result
+    lastExpr = text
     historyStore.add(text, result)
     recall = 0
     done = true
@@ -396,13 +409,14 @@ function sign() {
   const el = input()
   if (view === 'calc' && done) {
     vars.ans = -vars.ans
+    lastExpr = ''
     entry.value = format(vars.ans, mode)
     previous.textContent = '−Ans ='
     return refresh()
   }
   const end = el.selectionEnd
   const part = el.value.slice(0, end)
-  const last = part.match(/(?:\d*\.?\d+(?:e[+\-]?\d+)?|[a-z]+|π)$/i)?.[0] || ''
+  const last = part.match(/(?:\d*\.?\d+(?:e[+\-−]?\d+)?|[a-z]+|π)$/i)?.[0] || ''
   let start = el.selectionStart !== end ? el.selectionStart : end - last.length
   if (el.selectionStart === end && part.endsWith(')')) {
     let depth = 0
@@ -411,7 +425,7 @@ function sign() {
       if (char === ')') depth++
       if (char === '(' && --depth === 0) break
     }
-    start -= part.slice(0, start).match(/(?:[a-z]+|log2|√)$/i)?.[0].length || 0
+    start -= part.slice(0, start).match(/(?:[a-z]+|log2|√|∛)$/i)?.[0].length || 0
   }
   const neg = /(^|[+−*/×÷^(,\-])[−-]$/.test(part.slice(0, start))
   el.setSelectionRange(neg ? start - 1 : start, start)
@@ -478,7 +492,7 @@ function act(action, typing = false) {
     case 'zoom':
     case 'trace':
       switchView('graph')
-      return draw.control(action, menu, row)
+      return draw.control(action, menu, row, toast)
     case 'modes':
       menu('Mode')
       row('Angle unit', () => $('#angle').click(), angle)
@@ -562,7 +576,13 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
-  if (e.target.type === 'number' && k !== 'Escape') return
+  if (e.target.type === 'number') {
+    if (k === 'Escape') {
+      e.preventDefault()
+      focus()
+    }
+    return
+  }
   if (e.target.closest('button') && ['Enter', ' '].includes(k)) return
   if (k === 'Escape' && (second || alpha)) {
     e.preventDefault()
@@ -570,7 +590,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (k === 'Escape' && main.classList.contains('expanded')) {
     e.preventDefault()
-    main.classList.remove('expanded')
+    setExpanded(false)
     return focus()
   }
   if (
@@ -585,11 +605,11 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     return shortcuts()
   }
-  if (view === 'calc' && ['ArrowUp', 'ArrowDown'].includes(k)) {
+  if (['ArrowUp', 'ArrowDown'].includes(k)) {
     e.preventDefault()
     return moveVertical(k === 'ArrowUp' ? 1 : -1)
   }
-  if (k === '=' && view === 'calc' && /^[a-df-z]$/i.test(entry.value) && !done) {
+  if (k === '=' && view === 'calc' && /^\s*[a-df-z]\s*$/i.test(entry.value) && !done) {
     e.preventDefault()
     return insert('=')
   }

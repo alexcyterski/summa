@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="sky">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -68,6 +68,7 @@
       }
     </script>
     <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -133,7 +134,7 @@
               autocomplete="off"
             />
             <button id="plot-angle" title="Angle unit">RAD</button>
-            <button id="expand" data-icon="expand" aria-label="Toggle keypad"></button>
+            <button id="expand" data-icon="expand" aria-label="Toggle keypad" aria-pressed="false"></button>
           </div>
           <div id="chart">
             <canvas aria-label="Function graph"></canvas>
@@ -162,6 +163,6 @@
       </div>
       <div id="contents"></div>
     </dialog>
-    <div id="toast" role="status" hidden></div>
+    <div id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

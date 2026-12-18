@@ -78,6 +78,13 @@ function binomial(n, p, k, cumulative) {
   }
   return cumulative ? Math.min(1, total) : exp(term)
 }
+function poisson(m, k) {
+  if (!Number.isSafeInteger(k) || m < 0 || k < 0 || k > 170) return NaN
+  if (m === 0) return +(k === 0)
+  let logP = -m + k * log(m)
+  for (let i = 2; i <= k; i++) logP -= log(i)
+  return exp(logP)
+}
 function snapTrig(value) {
   return abs(value) < 1e-15 ? 0 : value
 }
@@ -105,9 +112,13 @@ const unary = {
   atanh: Math.atanh,
 }
 const binary = {
-  poissonpdf: (m, k) => (m >= 0 && k <= 170 ? (exp(-m) * m ** k) / choices(k, k, true) : NaN),
+  poissonpdf: poisson,
   gcd,
-  lcm: (a, b) => (a === 0 || b === 0 ? 0 : abs(a * b) / gcd(a, b)),
+  lcm: (a, b) => {
+    const d = gcd(a, b)
+    if (!Number.isFinite(d)) return NaN
+    return d === 0 ? 0 : abs((a / d) * b)
+  },
   mod: (a, b) => a % b,
   ncr: (n, r) => choices(n, r),
   npr: (n, r) => choices(n, r, true),
@@ -266,7 +277,7 @@ export function compile(source, angle = 'RAD') {
       fn = Math.random
     } else if (name === 'round') {
       count(1, 2)
-      fn = (x, d = 0) => round(x * 10 ** d) / 10 ** d
+      fn = (x, d = 0) => (Number.isSafeInteger(d) ? round(x * 10 ** d) / 10 ** d : NaN)
     } else if (name === 'normalcdf') {
       count(2, 4)
       fn = (a, b, m = 0, sd = 1) =>
@@ -335,8 +346,9 @@ export function calculate(text, angle, vars = {}) {
   return value
 }
 export function format(x, mode = 'FLOAT') {
+  if (Object.is(x, -0)) x = 0
   if (mode === 'SCI') return x.toExponential(7)
-  if (mode === 'FIX 2') return x.toFixed(2)
+  if (mode === 'FIX 2') return x.toFixed(2).replace(/^-0\.00$/, '0.00')
   if (mode === 'FRAC') {
     for (let d = 1; d <= 10000; d++) {
       const n = round(x * d)

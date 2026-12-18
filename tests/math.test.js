@@ -48,6 +48,11 @@ const examples = [
   ['binompdf(10,.5,5)', 252 / 1024],
   ['binomcdf(4,.5,2)', 11 / 16],
   ['poissonpdf(1,0)', 1 / Math.E],
+  ['poissonpdf(0,0)', 1],
+  ['poissonpdf(0,1)', 0],
+  ['poissonpdf(150,150)', 0.0325554095, 1e-8],
+  ['lcm(10000000000,10000000000)', 1e10],
+  ['lcm(0,5)+lcm(0,0)', 0],
 ]
 for (const [text, expected, eps] of examples)
   test(text, () => close(calculate(text), expected, eps))
@@ -70,6 +75,10 @@ test('formatting', () => {
   assert.equal(format(1 / 3, 'FRAC'), '1/3')
   assert.equal(format(1 / 3, 'FIX 2'), '0.33')
   assert.equal(format(100, 'SCI'), '1.0000000e+2')
+  assert.equal(format(-0, 'FIX 2'), '0.00')
+  assert.equal(format(-0.001, 'FIX 2'), '0.00')
+  assert.equal(format(-0, 'SCI'), '0.0000000e+0')
+  assert.equal(format(-0, 'FRAC'), '0')
 })
 test('syntax, domains, input safety and numeric limits', () => {
   for (const text of [
@@ -91,6 +100,10 @@ test('syntax, domains, input safety and numeric limits', () => {
     'sigma(x,1,1e9)',
     'integral(integral(x,0,2),0,2)',
     'solve(x^2+1,-1,1)',
+    'lcm(1.5,0)',
+    'round(5,0.5)',
+    'poissonpdf(1,1.5)',
+    'poissonpdf(1,171)',
   ]) {
     assert.throws(() => calculate(text), undefined, text)
   }

@@ -7,6 +7,7 @@ Start the [local site](README.md#run-locally), then try a calculation with both 
 | File in `public/` | Responsibility |
 | --- | --- |
 | `index.html` | Page structure, controls, search and sharing metadata |
+| `theme.js` | Pre-paint theme loader from local storage |
 | `style.css` | Theme variables, keypad layout and responsive styles |
 | `app.js` | Input, menus, calculator state and preferences |
 | `history.js` | Local calculation history, expiry and cross-window updates |

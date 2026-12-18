@@ -12,6 +12,21 @@ export function plotter(getState, choose) {
     drag,
     marker,
     tracing = false
+  const compiled = [{}, {}, {}, {}]
+  function getFn(i, text, angle) {
+    const cached = compiled[i]
+    if (cached.text === text && cached.angle === angle) return cached.fn
+    let fn = null
+    if (text) {
+      try {
+        fn = compile(text, angle)
+      } catch {
+        fn = false
+      }
+    }
+    compiled[i] = { text, angle, fn }
+    return fn
+  }
   const light = () => ['sky', 'paper'].includes(document.documentElement.dataset.theme)
   const color = (i) =>
     [
@@ -29,14 +44,7 @@ export function plotter(getState, choose) {
     if (view === 'calc') return
     $('#curve').textContent = labels[index]
     $('#curve').style.color = color(index)
-    const fns = curves.map((text) => {
-      if (!text) return null
-      try {
-        return compile(text, angle)
-      } catch {
-        return false
-      }
-    })
+    const fns = curves.map((text, i) => getFn(i, text, angle))
     function sample(i, x) {
       try {
         return fns[i]({ ...vars, x }, 1024)
@@ -51,17 +59,20 @@ export function plotter(getState, choose) {
         .map((s, i) => '<th style="color:' + color(i) + '">' + s + '</th>')
         .join('')
       let html = '<thead><tr><th>x</th>' + head + '</tr></thead><tbody>'
+      let rows = ''
       for (let j = 0; j < 100; j++) {
         const x = start + step * j
         if (!isFinite(x) || !step) break
-        html += '<tr><td>' + format(x) + '</td>'
+        rows += '<tr><td>' + format(x) + '</td>'
         fns.forEach((fn, i) => {
           const y = fn ? sample(i, x) : NaN
-          html += '<td>' + (isFinite(y) ? format(y, mode) : '—') + '</td>'
+          rows += '<td>' + (isFinite(y) ? format(y, mode) : '—') + '</td>'
         })
-        html += '</tr>'
+        rows += '</tr>'
       }
-      $('table').innerHTML = html + '</tbody>'
+      if (!rows)
+        rows = '<tr><td colspan="5" class="empty-table">Enter a valid start and nonzero step</td></tr>'
+      $('table').innerHTML = html + rows + '</tbody>'
       return
     }
     const w = canvas.clientWidth,
@@ -129,14 +140,23 @@ export function plotter(getState, choose) {
           ctx.beginPath()
           ctx.arc(marker, oy - y * scale, 4, 0, Math.PI * 2)
           ctx.fill()
-          $('#trace').textContent = 'x ' + format(x) + '   y ' + format(y)
+          $('#trace').textContent = 'x ' + format(x) + '   y ' + format(y, mode)
+        } else {
+          $('#trace').textContent = 'x ' + format(x) + '   y —'
         }
       }
     })
   }
   const pixels = () => Math.min(canvas.clientWidth / 12, canvas.clientHeight / 5) * unit
-  function zoom(factor) {
+  function zoom(factor, px, py) {
+    const oldScale = pixels()
     unit = Math.max(1e-5, Math.min(1e5, unit * factor))
+    const newScale = pixels()
+    if (px != null && oldScale && newScale) {
+      const delta = 1 / oldScale - 1 / newScale
+      cx += (px - canvas.clientWidth / 2) * delta
+      cy -= (py - canvas.clientHeight / 2) * delta
+    }
     update()
   }
   $('#plus').onclick = () => zoom(1.5)
@@ -152,12 +172,14 @@ export function plotter(getState, choose) {
   $('#start').oninput = $('#step').oninput = update
   canvas.onwheel = (e) => {
     e.preventDefault()
-    zoom(e.deltaY > 0 ? 0.85 : 1 / 0.85)
+    zoom(e.deltaY > 0 ? 0.85 : 1 / 0.85, e.offsetX, e.offsetY)
+    if (!tracing) marker = e.offsetX
   }
   canvas.onpointerdown = (e) => {
     tracing = false
     canvas.setPointerCapture(e.pointerId)
     drag = [e.clientX, e.clientY, cx, cy]
+    canvas.classList.add('dragging')
     marker = e.offsetX
     update()
   }
@@ -165,12 +187,15 @@ export function plotter(getState, choose) {
     if (drag) {
       cx = drag[2] - (e.clientX - drag[0]) / pixels()
       cy = drag[3] + (e.clientY - drag[1]) / pixels()
+    } else if (!getState().curves[getState().index]) {
+      return
     }
     marker = e.offsetX
     update()
   }
   canvas.onlostpointercapture = () => {
     drag = null
+    canvas.classList.remove('dragging')
   }
   canvas.onpointerleave = (e) => {
     if (e.pointerType === 'mouse' && !tracing) {
@@ -191,7 +216,7 @@ export function plotter(getState, choose) {
     update()
     return true
   }
-  update.control = (action, menu, row) => {
+  update.control = (action, menu, row, notify) => {
     if (action === 'trace') {
       tracing = true
       marker = canvas.clientWidth / 2
@@ -219,13 +244,23 @@ export function plotter(getState, choose) {
       row(title).append(field)
       return field
     })
-    row('Apply', () => {
+    const applyButton = row('Apply', () => {
       const [x, y, span] = inputs.map((field) => field.valueAsNumber)
-      if (![x, y, span].every(Number.isFinite) || span <= 0) return
+      if (![x, y, span].every(Number.isFinite) || span <= 0) {
+        notify?.('Enter a positive width')
+        return
+      }
       cx = x
       cy = y
       zoom(canvas.clientWidth / (span * pixels()))
     })
+    for (const field of inputs)
+      field.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          applyButton.click()
+        }
+      }
   }
   return update
 }
