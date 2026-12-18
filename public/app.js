@@ -76,9 +76,17 @@ function menu(title) {
   $('#contents').replaceChildren()
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
+  $('#contents').scrollTop = 0
   queueMicrotask(() => {
-    if (dialog.open)
-      (dialog.querySelector('#contents input, .row.active, #contents button') || $('#close')).focus()
+    if (!dialog.open) return
+    const target =
+      dialog.querySelector('#contents input') ||
+      dialog.querySelector('#contents .row.active') ||
+      dialog.querySelector('#contents button:not(.secondary)') ||
+      dialog.querySelector('#contents button') ||
+      $('#close')
+    target.focus()
+    target.scrollIntoView({ block: 'nearest' })
   })
 }
 function row(text, callback, detail = '', active = false) {
@@ -191,16 +199,21 @@ $('#history').onclick = () => {
   menu('History')
   if (!log.length) row('No calculations yet')
   else {
-    row('Clear history', () => {
-      historyStore.clear()
-      recall = 0
-    }, '100 entries · 30 days')
-    for (const [text, value] of log) {
-      const item = row(text, () => replace(text))
+    const clear = row(
+      'Clear history',
+      () => {
+        historyStore.clear()
+        recall = 0
+      },
+      '100 entries · 30 days',
+    )
+    clear.classList.add('secondary')
+    log.forEach(([text, value], i) => {
+      const item = row(text, () => replace(text), '', recall > 0 && i === recall - 1)
       const result = document.createElement('strong')
       result.textContent = format(value, mode)
       item.append(result)
-    }
+    })
   }
 }
 function shortcuts() {
