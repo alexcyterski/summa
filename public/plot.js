@@ -1,0 +1,231 @@
+import { compile, format } from './math.js'
+import { $ } from './ui.js'
+
+const canvas = $('canvas'),
+  ctx = canvas.getContext('2d')
+const labels = ['Y₁', 'Y₂', 'Y₃', 'Y₄']
+export function plotter(getState, choose) {
+  let cx = 0,
+    cy = 0,
+    unit = 1,
+    frame,
+    drag,
+    marker,
+    tracing = false
+  const light = () => ['sky', 'paper'].includes(document.documentElement.dataset.theme)
+  const color = (i) =>
+    [
+      'var(--accent)',
+      light() ? '#c33255' : '#ff8e99',
+      light() ? '#905900' : '#ffce74',
+      light() ? '#6535aa' : '#ad9aff',
+    ][i]
+  function update() {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(draw)
+  }
+  function draw() {
+    const { view, curves, index, angle, vars, mode } = getState()
+    if (view === 'calc') return
+    $('#curve').textContent = labels[index]
+    $('#curve').style.color = color(index)
+    const fns = curves.map((text) => {
+      if (!text) return null
+      try {
+        return compile(text, angle)
+      } catch {
+        return false
+      }
+    })
+    function sample(i, x) {
+      try {
+        return fns[i]({ ...vars, x }, 1024)
+      } catch {
+        return NaN
+      }
+    }
+    if (view === 'table') {
+      const start = $('#start').valueAsNumber,
+        step = $('#step').valueAsNumber
+      const head = labels
+        .map((s, i) => '<th style="color:' + color(i) + '">' + s + '</th>')
+        .join('')
+      let html = '<thead><tr><th>x</th>' + head + '</tr></thead><tbody>'
+      for (let j = 0; j < 100; j++) {
+        const x = start + step * j
+        if (!isFinite(x) || !step) break
+        html += '<tr><td>' + format(x) + '</td>'
+        fns.forEach((fn, i) => {
+          const y = fn ? sample(i, x) : NaN
+          html += '<td>' + (isFinite(y) ? format(y, mode) : '—') + '</td>'
+        })
+        html += '</tr>'
+      }
+      $('table').innerHTML = html + '</tbody>'
+      return
+    }
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      dpr = window.devicePixelRatio
+    if (!w || !h) return
+    canvas.width = w * dpr
+    canvas.height = h * dpr
+    ctx.scale(dpr, dpr)
+    const style = getComputedStyle(canvas),
+      css = (n) => style.getPropertyValue('--' + n)
+    const scale = pixels(),
+      ox = w / 2 - cx * scale,
+      oy = h / 2 + cy * scale
+    const raw = 54 / scale,
+      base = 10 ** Math.floor(Math.log10(raw))
+    const tick = base * [1, 2, 5, 10].find((v) => v * base >= raw)
+    ctx.font = '11px monospace'
+    ctx.fillStyle = css('soft')
+    for (const horizontal of [true, false]) {
+      const length = horizontal ? w : h,
+        origin = horizontal ? ox : oy
+      const first = Math.ceil(-origin / (tick * scale))
+      for (let j = 0; j < length / 50 + 2; j++) {
+        const k = first + j,
+          p = origin + k * tick * scale
+        if (p > length) break
+        ctx.strokeStyle = css('fg')
+        ctx.globalAlpha = k === 0 ? 0.5 : 0.11
+        ctx.beginPath()
+        ctx.moveTo(horizontal ? p : 0, horizontal ? 0 : p)
+        ctx.lineTo(horizontal ? p : w, horizontal ? h : p)
+        ctx.stroke()
+        ctx.globalAlpha = 1
+        if (k)
+          ctx.fillText(
+            format(k * tick * (horizontal ? 1 : -1)),
+            horizontal ? p + 3 : Math.max(4, Math.min(w - 44, ox + 5)),
+            horizontal ? Math.max(12, Math.min(h - 4, oy + 14)) : p - 3,
+          )
+      }
+    }
+    $('#trace').textContent = fns[index] === false ? 'Check expression' : ''
+    fns.forEach((fn, i) => {
+      if (!fn) return
+      ctx.beginPath()
+      ctx.strokeStyle = i ? color(i) : css('accent')
+      ctx.lineWidth = 2.3
+      let prev = NaN
+      for (let p = 0; p <= w; p++) {
+        const y = oy - sample(i, (p - ox) / scale) * scale
+        if (isFinite(y)) {
+          if (!isFinite(prev) || (Math.abs(y - prev) > h && (y - oy) * (prev - oy) < 0))
+            ctx.moveTo(p, y)
+          else ctx.lineTo(p, y)
+        }
+        prev = y
+      }
+      ctx.stroke()
+      if (i === index && marker != null) {
+        const x = (marker - ox) / scale,
+          y = sample(i, x)
+        if (isFinite(y)) {
+          ctx.fillStyle = ctx.strokeStyle
+          ctx.beginPath()
+          ctx.arc(marker, oy - y * scale, 4, 0, Math.PI * 2)
+          ctx.fill()
+          $('#trace').textContent = 'x ' + format(x) + '   y ' + format(y)
+        }
+      }
+    })
+  }
+  const pixels = () => Math.min(canvas.clientWidth / 12, canvas.clientHeight / 5) * unit
+  function zoom(factor) {
+    unit = Math.max(1e-5, Math.min(1e5, unit * factor))
+    update()
+  }
+  $('#plus').onclick = () => zoom(1.5)
+  $('#minus').onclick = () => zoom(1 / 1.5)
+  $('#home').onclick = () => {
+    cx = cy = 0
+    unit = 1
+    marker = null
+    tracing = false
+    update()
+  }
+  $('#curve').onclick = () => choose(labels)
+  $('#start').oninput = $('#step').oninput = update
+  canvas.onwheel = (e) => {
+    e.preventDefault()
+    zoom(e.deltaY > 0 ? 0.85 : 1 / 0.85)
+  }
+  canvas.onpointerdown = (e) => {
+    tracing = false
+    canvas.setPointerCapture(e.pointerId)
+    drag = [e.clientX, e.clientY, cx, cy]
+    marker = e.offsetX
+    update()
+  }
+  canvas.onpointermove = (e) => {
+    if (drag) {
+      cx = drag[2] - (e.clientX - drag[0]) / pixels()
+      cy = drag[3] + (e.clientY - drag[1]) / pixels()
+    }
+    marker = e.offsetX
+    update()
+  }
+  canvas.onlostpointercapture = () => {
+    drag = null
+  }
+  canvas.onpointerleave = (e) => {
+    if (e.pointerType === 'mouse' && !tracing) {
+      marker = null
+      update()
+    }
+  }
+  new ResizeObserver(update).observe(canvas)
+  update.stopTrace = () => {
+    tracing = false
+    marker = null
+    update()
+  }
+  update.moveTrace = (direction) => {
+    if (!tracing) return false
+    const step = Math.max(1, canvas.clientWidth / 100)
+    marker = Math.max(0, Math.min(canvas.clientWidth, marker + step * direction))
+    update()
+    return true
+  }
+  update.control = (action, menu, row) => {
+    if (action === 'trace') {
+      tracing = true
+      marker = canvas.clientWidth / 2
+      return update()
+    }
+    if (action === 'zoom') {
+      menu('Zoom')
+      row('Zoom in', () => zoom(1.5))
+      row('Zoom out', () => zoom(1 / 1.5))
+      row('Reset view', () => $('#home').click())
+      return
+    }
+    menu('Graph window')
+    const fields = [
+      ['Center x', cx],
+      ['Center y', cy],
+      ['Width', canvas.clientWidth / pixels()],
+    ]
+    const inputs = fields.map(([title, value]) => {
+      const field = document.createElement('input')
+      field.type = 'number'
+      field.step = 'any'
+      field.ariaLabel = title
+      field.value = format(value)
+      row(title).append(field)
+      return field
+    })
+    row('Apply', () => {
+      const [x, y, span] = inputs.map((field) => field.valueAsNumber)
+      if (![x, y, span].every(Number.isFinite) || span <= 0) return
+      cx = x
+      cy = y
+      zoom(canvas.clientWidth / (span * pixels()))
+    })
+  }
+  return update
+}

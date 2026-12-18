@@ -1,0 +1,14 @@
+{
+  "name": "summa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A free scientific and graphing calculator for the browser",
+  "homepage": "https://summa.page/",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory public",
+    "test": "node tests/math.test.js",
+    "test:browser": "python3 tests/browser.py"
+  }
+}

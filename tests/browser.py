@@ -1,0 +1,342 @@
+"""Integration tests against an isolated static server and headless Chromium."""
+import json
+import shutil
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check_metadata(page):
+    home = "https://summa.page/"
+    expect(page.locator("h1")).to_have_text("Summa")
+    expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", home)
+    expect(page.locator('meta[property="og:url"]')).to_have_attribute("content", home)
+    expect(page.locator('meta[property="og:title"]')).to_have_attribute("content", page.title())
+    data = json.loads(page.locator('script[type="application/ld+json"]').text_content())
+    assert {node["@type"] for node in data["@graph"]} == {"WebSite", "WebApplication"}
+    for node in data["@graph"]:
+        assert node["name"] == "Summa" and node["url"] == home
+    for selector, width, height in [
+        ('meta[property="og:image"]', 1200, 630),
+        ('link[rel="apple-touch-icon"]', 180, 180),
+        ('link[rel="icon"][type="image/png"]', 96, 96),
+    ]:
+        image = page.locator(selector)
+        src = image.get_attribute("href") or image.get_attribute("content")
+        size = page.evaluate("""async path => {
+            const img = new Image()
+            img.src = path
+            await img.decode()
+            return [img.naturalWidth, img.naturalHeight]
+        }""", "/" + src.removeprefix(home).lstrip("/"))
+        assert size == [width, height], (src, size)
+
+
+def check(page, url):
+    page.set_default_timeout(3000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    check_metadata(page)
+    entry = page.locator("#entry")
+    keyboard = page.keyboard
+    press = keyboard.press
+
+    def key(action):
+        page.locator(f'#keys [data-action="{action}"]').click()
+
+    def view(name):
+        if page.locator('nav').is_visible():
+            page.locator(f'[data-view="{name}"]').click()
+        elif name != 'calc':
+            if name == 'table':
+                key("shift")
+            key(name)
+
+    def option(label):
+        page.locator("dialog .row").filter(has_text=label).first.click()
+
+    def resize(w, h):
+        page.set_viewport_size({"width": w, "height": h})
+
+    expect(entry).to_be_focused()
+    key("1")
+    key("2")
+    key("left")
+    key("+")
+    key("confirm")
+    expect(entry).to_have_value("3")
+    key("up")
+    expect(entry).to_have_value("1+2")
+    key("down")
+    expect(entry).to_have_value("")
+    key("alpha")
+    key("a")
+    expect(entry).to_have_value("a")
+    key("clear")
+    key("shift")
+    key("lock")
+    key("b")
+    key("a")
+    key("alpha")
+    expect(entry).to_have_value("b×a")
+    key("clear")
+    keyboard.type("2+3*4")
+    press("Enter")
+    expect(entry).to_have_value("14")
+    for k in ["÷", "2", "equals"]:
+        key(k)
+    expect(entry).to_have_value("7")
+    press("ArrowUp")
+    expect(entry).to_have_value("Ans÷2")
+    press("Escape")
+    for k in ["√(", "9", "equals"]:
+        key(k)
+    expect(entry).to_have_value("3")
+    key("sign")
+    expect(entry).to_have_value("-3")
+    key("clear")
+    keyboard.type("(2+3)")
+    key("sign")
+    press("Enter")
+    expect(entry).to_have_value("-5")
+    page.click("#angle")
+    option("Degrees")
+    for k in ["shift", "asin(", "1", ")", "equals"]:
+        key(k)
+    expect(entry).to_have_value("90")
+    page.click("#history")
+    option("√(9)")
+    expect(entry).to_have_value("√(9)")
+    press("Escape")
+    keyboard.type("1/3=")
+    page.click("#format")
+    option("Fraction")
+    expect(entry).to_have_value("1/3")
+    page.click("#format")
+    option("Floating")
+    press("Escape")
+    keyboard.type("a=8")
+    press("Enter")
+    keyboard.type("a+1")
+    press("Enter")
+    expect(entry).to_have_value("9")
+    press("Escape")
+    keyboard.type("12")
+    press("ArrowLeft")
+    key("+")
+    press("Enter")
+    expect(entry).to_have_value("3")
+    key("clear")
+    key("more")
+    option("mean(")
+    keyboard.type("1,2,6)")
+    press("Enter")
+    expect(entry).to_have_value("3")
+    for name in ["Ultraviolet", "Solar Flare", "Glacier", "Blueprint", "Summa Mint", "Sky Blue"]:
+        page.click("#theme")
+        option(name)
+    page.reload()
+    expect(page.locator("#angle")).to_have_text("DEG")
+    with page.expect_popup() as popup:
+        page.click("#popup")
+    expect(popup.value.locator("#entry")).to_be_visible()
+    popup.value.close()
+    view("graph")
+    keyboard.type("x^2")
+    page.wait_for_function("""() => {
+        const c = document.querySelector("canvas")
+        return c.width && c.height && c.getContext("2d").getImageData(0,0,c.width,c.height)
+          .data.some((v,i,a)=>i%4===0 && v===23 && a[i+1]===95 && a[i+2]===208)
+    }""", timeout=3000)
+    key("trace")
+    expect(page.locator("#trace")).to_contain_text("x 0 ")
+    key("right")
+    page.wait_for_function("document.querySelector('#trace').textContent.includes('x 0.')")
+    key("window")
+    page.get_by_label("Width").fill("12")
+    option("Apply")
+    key("zoom")
+    option("Zoom in")
+    page.click("#plus")
+    page.click("#home")
+    page.click("#curve")
+    option("Y₂")
+    keyboard.type("x+2")
+    key("calc")
+    key("shift")
+    key("table")
+    expect(page.locator("tbody tr").first).to_have_text("-525-3——")
+    page.fill("#start", "2")
+    expect(page.locator("tbody tr").first).to_have_text("244——")
+    view("calc")
+    keyboard.type("sin(30)+sqrt(12.345)+1234")
+    press("Enter")
+    sizes = [
+        (1536, 864), (1024, 768), (768, 1024), (700, 450), (430, 740),
+        (390, 844), (381, 740), (361, 680), (360, 640), (320, 568),
+        (280, 410), (520, 380), (844, 390), (650, 342),
+    ]
+    for w, h in sizes:
+        resize(w, h)
+        page.wait_for_function("document.querySelector('[data-key=pi]').hidden === !matchMedia('(min-aspect-ratio:11/10)').matches")
+        gap = page.evaluate("""() => {
+            const content = document.createRange()
+            content.selectNodeContents(document.querySelector("h1"))
+            return document.querySelector(".toolbar").getBoundingClientRect().left
+                 - content.getBoundingClientRect().right
+        }""")
+        assert gap >= 6, (w, h, gap)
+        for panel in ["graph", "table", "calc"]:
+            view(panel)
+            if not page.locator("#keys").is_visible():
+                page.click("#expand")
+            page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+            problem = page.evaluate("""() => {
+              const center = selector => {
+                const box = document.querySelector(selector).getBoundingClientRect()
+                return box.y + box.height / 2
+              }
+              if (document.querySelector('#entry').offsetWidth &&
+                  Math.abs(center('#entry') - center('#copy svg')) > 1)
+                return 'Copy icon is misaligned'
+              const all=[...document.querySelectorAll("header button, #keys button, #entry, #equation, #copy")]
+                .filter(b=>b.offsetWidth)
+              for(const b of all){
+                const r=b.getBoundingClientRect()
+                if(r.x<0||r.y<0||r.right>innerWidth+1||r.bottom>innerHeight+1||
+                  !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                  return b.outerHTML
+              }
+              return null
+            }""")
+            assert not problem, (w, h, panel, problem)
+    resize(390, 844)
+    key("clear")
+    key("shift")
+    key("π")
+    key("÷")
+    key("2")
+    key("equals")
+    expect(entry).to_have_value("1.57079632679")
+    key("graph")
+    key("calc")
+    expect(entry).to_have_value("1.57079632679")
+    assert not errors, errors
+    print(f"Metadata and browser checks passed across {len(sizes)} sizes and 3 views.")
+
+
+def check_persistence(browser, url):
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(url)
+    page.click("#theme")
+    page.get_by_text("Ultraviolet").click()
+    page.keyboard.type("12+34=")
+    expect(page.locator("#entry")).to_have_value("46")
+    page.close()
+
+    # Start a fresh page in the same browser profile.
+    page = context.new_page()
+    page.goto(url)
+    expect(page.locator("html")).to_have_attribute("data-theme", "indigo")
+    page.keyboard.press("ArrowUp")
+    expect(page.locator("#entry")).to_have_value("12+34")
+    page.click("#history")
+    expect(page.locator("#contents strong")).to_have_text("46")
+
+    other = context.new_page()
+    other.goto(url)
+    other.click("#theme")
+    other.get_by_text("Glacier").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "ice")
+    other.keyboard.type("4^3=")
+    expect(page.locator("#contents strong")).to_have_text(["64", "46"])
+    other.click("#history")
+    other.get_by_text("Clear history").click()
+    expect(page.locator("#contents")).to_have_text("No calculations yet")
+    other.close()
+    page.reload()
+    assert page.evaluate("localStorage.getItem('summa-history')") is None
+    expect(page.locator("html")).to_have_attribute("data-theme", "ice")
+
+    # Check rollover, then age the oldest row past the retention cutoff.
+    page.evaluate("""() => {
+        const rows = Array.from({length: 100}, (_, i) => [String(i), i, Date.now()])
+        localStorage.setItem('summa-history', JSON.stringify(rows))
+    }""")
+    page.keyboard.type("10+5=")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('summa-history'))")
+    assert len(saved) == 100 and saved[0][:2] == ["10+5", 15] and saved[-1][1] == 98
+    page.evaluate("""() => {
+        const rows = JSON.parse(localStorage.getItem('summa-history'))
+        rows.at(-1)[2] -= 30 * 86400000
+        rows.push(['broken', null, Date.now()])
+        localStorage.setItem('summa-history', JSON.stringify(rows))
+    }""")
+    page.reload()
+    page.click("#history")
+    expect(page.locator("#contents strong")).to_have_count(99)
+    assert page.evaluate("JSON.parse(localStorage.getItem('summa-history')).length") == 99
+
+    page.evaluate("localStorage.setItem('summa-history', 'corrupt')")
+    page.reload()
+    page.click("#history")
+    expect(page.locator("#contents")).to_have_text("No calculations yet")
+
+    # Simulate blocked storage. The calculator and in-memory history still work.
+    page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('Disabled', 'SecurityError') }
+    })""")
+    page.reload()
+    page.keyboard.type("3+4=")
+    page.click("#history")
+    expect(page.locator("#contents strong")).to_have_text("7")
+    context.close()
+    print("Repeat visits, cross-window updates, clearing, retention and storage fallback passed.")
+
+
+def check_touch(browser, url):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.set_default_timeout(4000)
+    page.goto(url)
+
+    def tap(name):
+        page.locator(f'[data-key="{name}"]').tap()
+
+    for key in ["sin", "second", "power", "divide", "6", "close", "enter"]:
+        tap(key)
+    expect(page.locator("#entry")).to_have_value("0.5")
+    tap("graph")
+    tap("x")
+    tap("square")
+    tap("second")
+    tap("graph")
+    expect(page.locator("tbody tr").first).to_have_text("-525———")
+    tap("home")
+    expect(page.locator("#entry")).to_have_value("0.5")
+    tap("help")
+    expect(page.locator("dialog")).to_be_visible()
+    page.close()
+    print("Touch input passed in a mobile Chromium viewport.")
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1] / "public"
+    handler = partial(QuietHandler, directory=str(root))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+        url = f"http://127.0.0.1:{server.server_port}"
+        check(browser.new_page(), url)
+        check_touch(browser, url)
+        check_persistence(browser, url)
+        browser.close()
+        server.shutdown()

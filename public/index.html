@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Summa – Free Online Scientific &amp; Graphing Calculator</title>
+    <meta
+      name="description"
+      content="Calculate with your keyboard or touchscreen, graph up to four functions, and explore tables. Summa is free and runs in your browser without a sign-up."
+    />
+    <link rel="license" href="/license.txt" />
+    <link rel="canonical" href="https://summa.page/" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <meta name="apple-mobile-web-app-title" content="Summa" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Summa" />
+    <meta property="og:url" content="https://summa.page/" />
+    <meta property="og:title" content="Summa – Free Online Scientific &amp; Graphing Calculator" />
+    <meta
+      property="og:description"
+      content="Calculate, graph up to four functions, and explore tables on your phone or desktop."
+    />
+    <meta property="og:image" content="https://summa.page/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Summa scientific calculator in the blue theme" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Summa – Free Online Scientific &amp; Graphing Calculator" />
+    <meta
+      name="twitter:description"
+      content="Calculate, graph functions, and explore tables in your browser."
+    />
+    <meta name="twitter:image" content="https://summa.page/preview.png" />
+    <meta name="twitter:image:alt" content="Summa scientific calculator in the blue theme" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://summa.page/#website",
+            "name": "Summa",
+            "url": "https://summa.page/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Summa",
+            "url": "https://summa.page/",
+            "isPartOf": { "@id": "https://summa.page/#website" },
+            "description": "A free scientific and graphing calculator with function tables, statistics and numerical calculus.",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": true,
+            "license": "https://opensource.org/license/mit",
+            "image": "https://summa.page/preview.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
+    <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1 class="brand" aria-label="Summa scientific and graphing calculator">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="16" />
+          <path d="M47 15H17l16 17-16 17h30" />
+          <circle cx="46" cy="32" r="4" />
+        </svg>
+        Summa
+      </h1>
+      <div class="toolbar">
+        <button id="angle" title="Angle unit">RAD</button>
+        <button id="format" title="Number format">FLOAT</button>
+      </div>
+      <nav aria-label="View" hidden>
+        <button data-view="calc" aria-label="Calculator" data-icon="home"></button>
+        <button data-view="graph" aria-label="Graph" data-icon="graph"></button>
+        <button data-view="table" aria-label="Table" data-icon="table"></button>
+      </nav>
+      <aside>
+        <button id="history" aria-label="History" data-icon="history"></button>
+        <button id="theme" aria-label="Themes" data-icon="palette"></button>
+        <button id="keyboard" aria-label="Keyboard shortcuts" data-icon="keyboard"></button>
+        <button id="popup" aria-label="Pop out calculator" data-icon="popup"></button>
+      </aside>
+    </header>
+    <noscript
+      >Enable JavaScript to use the scientific calculator, graph functions, and explore
+      tables.</noscript
+    >
+    <main>
+      <section id="screen" aria-label="Display">
+        <div class="readout">
+          <div id="line">
+            <input
+              id="entry"
+              inputmode="none"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-label="Expression"
+              maxlength="512"
+              autofocus
+            />
+            <button id="copy" aria-label="Copy result" data-icon="copy" hidden></button>
+          </div>
+          <output id="previous"></output>
+          <span id="shift" hidden></span>
+        </div>
+        <div class="plot" hidden>
+          <div class="formula">
+            <button id="curve" title="Choose function">Y₁</button>=
+            <input
+              id="equation"
+              aria-label="Function of x"
+              maxlength="256"
+              placeholder="Enter function of x"
+              inputmode="none"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button id="plot-angle" title="Angle unit">RAD</button>
+            <button id="expand" data-icon="expand" aria-label="Toggle keypad"></button>
+          </div>
+          <div id="chart">
+            <canvas aria-label="Function graph"></canvas>
+            <div class="zoom">
+              <button id="plus" aria-label="Zoom in">+</button>
+              <button id="minus" aria-label="Zoom out">−</button>
+              <button id="home" aria-label="Reset view" data-icon="home"></button>
+            </div>
+            <output id="trace"></output>
+          </div>
+          <div id="values" hidden>
+            <div>
+              <label>Start <input type="number" id="start" value="-5" step="any" /></label
+              ><label>Step <input type="number" id="step" value="1" step="any" /></label>
+            </div>
+            <div class="scroll"><table></table></div>
+          </div>
+        </div>
+      </section>
+      <section id="keys" aria-label="Keypad"></section>
+    </main>
+    <dialog aria-labelledby="title">
+      <div class="heading">
+        <h2 id="title"></h2>
+        <button aria-label="Close" data-icon="close" id="close"></button>
+      </div>
+      <div id="contents"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
