@@ -3,5 +3,5 @@
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
 
-https://:project.pages.dev/*
+https://:worker.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
