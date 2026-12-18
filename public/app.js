@@ -356,7 +356,7 @@ function shareUrl() {
       if ($('#step').value !== '1') params.set('step', $('#step').value)
     }
   }
-  if (angle === 'DEG') params.set('a', 'DEG')
+  params.set('a', angle)
   const hash = params.toString()
   return location.origin + location.pathname + (hash ? '#' + hash : '')
 }
