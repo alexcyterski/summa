@@ -557,6 +557,187 @@ def check_math_print(browser, url):
     print("Math display, templates and cursor movement passed.")
 
 
+def check_graph_extras(browser, url):
+    """Exact derivatives and answers, constants, shaded integrals, sliders,
+    and polar and parametric graphs."""
+    context = browser.new_context(viewport={"width": 1100, "height": 760})
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    page.set_default_timeout(3000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    entry, keyboard, trace = page.locator("#entry"), page.keyboard, page.locator("#trace")
+    press = keyboard.press
+
+    def key(action):
+        page.locator(f'#keys [data-action="{action}"]').click()
+
+    def option(label):
+        page.locator("dialog .row").filter(has_text=label).first.click()
+
+    def calc(text):
+        press("Escape")
+        keyboard.type(text)
+        press("Enter")
+
+    def clipboard():
+        page.locator("#curve").click()
+        option("Share link")
+        expect(page.locator("#toast")).to_have_text("Link copied")
+        return page.evaluate("navigator.clipboard.readText()")
+
+    # A derivative of a line is its slope, exactly.
+    for x in ["0", "1", "80", "-10"]:
+        calc(f"deriv(7x,{x})")
+        expect(entry).to_have_value("7")
+    # Exact answers are drawn as textbook math and kept in history.
+    page.click("#format")
+    option("Exact")
+    expect(page.locator("#format")).to_have_text("EXACT")
+    calc("sin(pi/4)")
+    expect(entry).to_have_value("√(2)/2")
+    expect(page.locator("#entry-view .frac .rad")).to_have_count(1)
+    calc("acos(-1)/4")
+    expect(entry).to_have_value("π/4")
+    page.click("#history")
+    expect(page.locator("#contents strong .math").first).to_have_text("π4")
+    press("Escape")
+    page.click("#format")
+    option("Floating")
+    # Constants come from the math menu, multiplied by what precedes them.
+    press("Escape")
+    keyboard.type("2")
+    key("more")
+    option("Physical constants")
+    expect(page.locator("#title")).to_have_text("Constants")
+    option("Speed of light")
+    expect(entry).to_have_value("2×299792458")
+    press("Enter")
+    expect(entry).to_have_value("599584916")
+
+    # A calculated integral can be shaded on the graph.
+    calc("integral(x^2,0,3)")
+    expect(entry).to_have_value("9")
+    page.click("#show")
+    expect(page.locator("#equation")).to_have_value("x^(2)")
+    expect(trace).to_have_text("∫ 0 → 3 = 9")
+    expect(page.locator("#shade")).to_have_attribute("aria-pressed", "true")
+    page.click("#expand")
+    # The ∫ key clears it; pressing it again picks two limits on Y₂.
+    key("shift")
+    key("shade")
+    expect(page.locator("#shade")).to_have_attribute("aria-pressed", "false")
+    press("ArrowDown")
+    keyboard.type("x")
+    page.click("#home")
+    page.click("#shade")
+    expect(trace).to_contain_text("Lower limit?")
+    press("Enter")
+    expect(trace).to_contain_text("Upper limit?")
+    key("window")
+    width = float(page.get_by_label("Width").input_value())
+    page.locator("#close").click()
+    box = page.locator("canvas").bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2 + 2 * box["width"] / width, box["y"] + 30)
+    expect(trace).to_have_text("∫ 0 → 2 = 2")
+    # Escape cancels picking without clearing the function.
+    page.click("#shade")
+    page.click("#shade")
+    expect(trace).to_contain_text("Lower limit?")
+    press("Escape")
+    expect(trace).not_to_contain_text("limit")
+    expect(page.locator("#equation")).to_have_value("x")
+
+    # Variables in a curve become sliders, starting at 1.
+    keyboard.type("*a+b")
+    sliders = page.locator("#sliders .slider")
+    expect(sliders).to_have_count(2)
+    expect(sliders.nth(0).locator(".name")).to_have_text("a = 1")
+    page.locator('#sliders input[aria-label="a"]').fill("2")
+    expect(sliders.nth(0).locator(".name")).to_have_text("a = 2")
+    sliders.nth(1).locator(".name").click()
+    page.get_by_label("Value", exact=True).fill("-3")
+    page.get_by_label("Maximum").fill("2π")
+    press("Enter")
+    expect(page.locator("dialog")).to_be_hidden()
+    expect(page.locator("#keys")).to_be_visible()
+    expect(sliders.nth(1).locator(".name")).to_have_text("b = -3")
+    play = sliders.nth(1).locator(".play")
+    play.click()
+    expect(play).to_have_attribute("aria-pressed", "true")
+    expect(sliders.nth(1).locator(".name")).not_to_have_text("b = -3")
+    play.click()
+    expect(play).to_have_attribute("aria-pressed", "false")
+    sliders.nth(1).locator(".name").click()
+    page.get_by_label("Value", exact=True).fill("1")
+    press("Enter")
+    link = clipboard()
+    assert "p=a%3A2%2Cb%3A1" in link, link
+    key("shift")
+    key("table")
+    expect(page.locator("tbody tr").first).to_have_text("-525-9——")
+    key("graph")
+
+    # Polar graphs use θ, which the X key enters.
+    page.locator("#curve").click()
+    option("Polar")
+    expect(page.locator("#curve")).to_have_text("r₂")
+    expect(page.locator('[data-key="x"] span')).to_have_text("θ")
+    expect(page.locator("#equation")).to_have_value("")
+    key("1")
+    key("−")
+    key("sin(")
+    key("θ")
+    expect(page.locator("#equation")).to_have_value("1−sin(θ)")
+    key("trace")
+    expect(trace).to_have_text("θ 0   r 1")
+    key("right")
+    expect(trace).to_contain_text("θ 0.0654498469498")
+    key("window")
+    expect(page.get_by_label("θ to")).to_have_value("6.28318530718")
+    page.get_by_label("θ to").fill("π")
+    press("Enter")
+    key("trace")
+    for _ in range(96):
+        key("right")
+    expect(trace).to_contain_text("θ 3.14159265359")
+    assert "g=pol" in clipboard()
+
+    # Parametric curves are (x, y) pairs in t.
+    page.locator("#curve").click()
+    option("Parametric")
+    expect(page.locator("#curve")).to_have_text("P₂")
+    keyboard.type("sin(t)")
+    expect(trace).to_have_text("Enter (x, y) in terms of t")
+    press("Escape")
+    keyboard.type("(cos(t),sin(t))")
+    expect(page.locator("#equation-view")).to_have_text("(cos(t),sin(t))")
+    key("trace")
+    expect(trace).to_have_text("t 0   x 1   y 0")
+    key("shift")
+    key("shade")
+    expect(page.locator("#toast")).to_have_text("Integrals shade function graphs")
+    key("shift")
+    key("table")
+    expect(page.locator("thead th").first).to_have_text("t")
+    page.fill("#start", "0")
+    expect(page.locator("tbody tr").first.locator("td").nth(2)).to_have_text("(1, 0)")
+    key("calc")
+    expect(page.locator('[data-key="x"] span')).to_have_text("X")
+
+    # Shared links restore the graph type and slider values.
+    page.goto(url + "/#v=graph&g=pol&y1=2sin(3θ)")
+    expect(page.locator("#curve")).to_have_text("r₁")
+    expect(page.locator("#equation-view")).to_have_text("2sin(3θ)")
+    page.goto(url + "/#v=graph&y1=a*x&p=a:2.5")
+    page.reload()
+    expect(page.locator("#sliders .name")).to_have_text("a = 2.5")
+    assert not errors, errors
+    context.close()
+    print("Exact answers, constants, shaded integrals, sliders, polar and parametric graphs passed.")
+
+
 def check_touch(browser, url):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.set_default_timeout(4000)
@@ -600,6 +781,7 @@ if __name__ == "__main__":
         check(browser.new_page(), url)
         check_touch(browser, url)
         check_math_print(browser, url)
+        check_graph_extras(browser, url)
         check_persistence(browser, url)
         browser.close()
         server.shutdown()

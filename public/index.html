@@ -7,7 +7,7 @@
     <title>Summa – Free Online Scientific &amp; Graphing Calculator</title>
     <meta
       name="description"
-      content="Calculate with your keyboard or touchscreen, graph up to four functions, and explore tables. Summa is free and runs in your browser without a sign-up."
+      content="Calculate with your keyboard or touchscreen, graph functions, polar and parametric curves, and explore tables. Summa is free and runs in your browser without a sign-up."
     />
     <link rel="license" href="/license.txt" />
     <link rel="help" href="/guide" />
@@ -70,6 +70,7 @@
             "featureList": [
               "Scientific calculator",
               "Function graphing",
+              "Polar and parametric graphing",
               "Value tables",
               "Statistics and probability",
               "Numerical calculus"
@@ -89,6 +90,7 @@
     <link rel="modulepreload" href="history.js" />
     <link rel="modulepreload" href="keypad.js" />
     <link rel="modulepreload" href="plot.js" />
+    <link rel="modulepreload" href="sliders.js" />
     <link rel="modulepreload" href="pretty.js" />
   </head>
   <body>
@@ -136,6 +138,7 @@
               maxlength="512"
               autofocus
             />
+            <button id="show" aria-label="Shade on graph" data-icon="graph" hidden></button>
             <button id="copy" aria-label="Copy result" data-icon="copy" hidden></button>
           </div>
           <output id="previous"></output>
@@ -165,8 +168,10 @@
               <button id="plus" aria-label="Zoom in">+</button>
               <button id="minus" aria-label="Zoom out">−</button>
               <button id="home" aria-label="Reset view" data-icon="home"></button>
+              <button id="shade" aria-label="Shade an integral" aria-pressed="false">∫</button>
             </div>
             <output id="trace"></output>
+            <div id="sliders"></div>
           </div>
           <div id="values" hidden>
             <div>

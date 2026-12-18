@@ -1,8 +1,9 @@
 import { calculate, format } from './math.js'
-import { icon, decorate, catalog, $ } from './ui.js'
+import { icon, decorate, catalog, physics, scientific, $ } from './ui.js'
 import { createHistory } from './history.js'
 import { keypad } from './keypad.js'
-import { plotter } from './plot.js'
+import { plotter, kinds, label } from './plot.js'
+import { sliders } from './sliders.js'
 import { mathField, paint, symbolic, templates } from './pretty.js'
 
 decorate()
@@ -11,8 +12,11 @@ const entry = $('#entry'),
   dialog = $('dialog')
 const previous = $('#previous'),
   main = $('main')
-const vars = { ans: 0 },
-  curves = ['', '', '', '']
+const vars = { ans: 0 }
+// Function, polar and parametric graphs each keep four curves.
+const sets = { FUNC: ['', '', '', ''], POL: ['', '', '', ''], PAR: ['', '', '', ''] }
+let graph = 'FUNC',
+  curves = sets.FUNC
 let view = 'calc',
   index = 0,
   done = false,
@@ -188,6 +192,7 @@ $('#format').onclick = () => {
     ['FIX 2', 'Two decimal places'],
     ['SCI', 'Scientific'],
     ['FRAC', 'Fraction'],
+    ['EXACT', 'Exact: π, roots and fractions'],
   ])
     row(
       name,
@@ -234,7 +239,7 @@ $('#history').onclick = () => {
       const item = row(text, () => replace(text), '', recall > 0 && i === recall - 1)
       paint(item.firstChild, text, '', '', true)
       const result = document.createElement('strong')
-      result.textContent = format(value, mode)
+      paint(result, format(value, mode))
       item.append(result)
     })
   }
@@ -268,6 +273,7 @@ function functions(category) {
   if (!category) {
     row('Keyboard shortcuts', shortcuts)
     row('Variables', () => variables(false))
+    row('Physical constants', () => functions('Constants'))
   }
   for (const [section, items] of Object.entries(catalog)) {
     if (category && category !== section) continue
@@ -281,6 +287,19 @@ function functions(category) {
         paint(item.firstChild, templates[name]?.[0] ?? name + '()', '', '', name + '(')
     }
   }
+  if (category && category !== 'Constants') return
+  const h = document.createElement('h3')
+  h.textContent = 'Constants'
+  $('#contents').append(h)
+  for (const [symbol, name, value, unit] of physics)
+    row(symbol + '   ' + name, () => constant(value), scientific(value) + ' ' + unit)
+}
+// Insert a constant's value, multiplying by whatever precedes it.
+function constant(value) {
+  const el = input()
+  const before = el.value.slice(0, el.selectionStart)
+  const fresh = view === 'calc' && done && el.selectionStart === el.value.length
+  insert(!fresh && /[\w.)!%πτθ²³]$/.test(before) ? '×' + value : value)
 }
 function variables(store) {
   menu(store ? 'Store value in' : 'Variables')
@@ -322,9 +341,16 @@ function shareUrl() {
     if (expr) params.set('e', expr)
   } else {
     params.set('v', view)
+    if (graph !== 'FUNC') params.set('g', graph.toLowerCase())
     curves.forEach((curve, i) => {
       if (curve) params.set('y' + (i + 1), curve)
     })
+    // Slider values, such as a:2,b:0.5, so a shared graph looks the same.
+    const values = [...$('#sliders').querySelectorAll('input')]
+      .map((el) => el.ariaLabel.replace('θ', 'theta'))
+      .filter((name) => Object.hasOwn(vars, name))
+      .map((name) => name + ':' + vars[name])
+    if (values.length) params.set('p', values.join(','))
     if (view === 'table') {
       if ($('#start').value !== '-5') params.set('start', $('#start').value)
       if ($('#step').value !== '1') params.set('step', $('#step').value)
@@ -350,6 +376,14 @@ function applyHash() {
   if (a === 'RAD' || a === 'DEG') {
     angle = a
     $('#plot-angle').textContent = $('#angle').textContent = angle
+  }
+  // A graph link without a type is a function graph.
+  const g = params.get('g')?.toUpperCase() ?? 'FUNC'
+  if (params.has('v') || [1, 2, 3, 4].some((n) => params.has('y' + n)))
+    setGraph(Object.hasOwn(kinds, g) ? g : 'FUNC')
+  for (const part of (params.get('p') || '').split(',')) {
+    const [, name, value] = part.match(/^([a-df-z]|theta):(-?[\d.]+(?:e[+-]?\d+)?)$/i) || []
+    if (name && Number.isFinite(Number(value))) vars[name.toLowerCase()] = Number(value)
   }
   const hasCurveParam = [1, 2, 3, 4].some((n) => params.has('y' + n))
   let firstCurve = -1
@@ -382,7 +416,7 @@ function applyHash() {
 }
 
 const draw = plotter(
-  () => ({ view, index, curves, angle, vars, mode }),
+  () => ({ view, index, curves, angle, vars, mode, graph }),
   (labels) => {
     menu('Functions')
     labels.forEach((name, i) =>
@@ -397,16 +431,103 @@ const draw = plotter(
         index === i,
       ),
     )
+    graphTypes(true)
     row('Share link', share, 'Copy URL')
   },
+  (names) => {
+    knobs.sync(names)
+    knobs.refresh()
+  },
 )
+const knobs = sliders($('#sliders'), {
+  read: (name) => (Object.hasOwn(vars, name) ? vars[name] : undefined),
+  write(name, value) {
+    vars[name] = value
+    draw()
+  },
+  edit: sliderMenu,
+})
+// Choose between function, polar and parametric graphs.
+function graphTypes(inline = false) {
+  if (inline) {
+    const h = document.createElement('h3')
+    h.textContent = 'Graph type'
+    $('#contents').append(h)
+  } else menu('Graph type')
+  for (const [key, kind] of Object.entries(kinds))
+    row(kind.name, () => setGraph(key), kind.form, key === graph)
+}
+const placeholders = {
+  FUNC: 'Enter function of x',
+  POL: 'Enter r in terms of θ',
+  PAR: 'Enter (x, y) in terms of t',
+}
+function setGraph(next) {
+  if (next === graph) return
+  draw.stopTrace()
+  graph = next
+  curves = sets[graph]
+  equation.value = curves[index]
+  equation.placeholder = placeholders[graph]
+  equation.ariaLabel = placeholders[graph].replace('Enter ', '')
+  variableKey()
+  refresh()
+}
+// The X key enters the graph's variable in Graph and Table views.
+function variableKey() {
+  pad.variable(view === 'calc' ? 'x' : kinds[graph].symbol)
+  faces()
+}
+function sliderMenu(name) {
+  const { value, min, max, step } = knobs.range(name)
+  menu('Slider ' + (name === 'theta' ? 'θ' : name))
+  const inputs = [
+    ['Value', value],
+    ['Minimum', min],
+    ['Maximum', max],
+    ['Step', step],
+  ].map(([title, number]) => {
+    const field = document.createElement('input')
+    field.autocomplete = 'off'
+    field.spellcheck = false
+    field.ariaLabel = title
+    field.value = format(number)
+    row(title).append(field)
+    return field
+  })
+  const apply = row('Apply', () => {
+    let values
+    try {
+      values = inputs.map((field) => calculate(field.value, angle, { ...vars }))
+    } catch {
+      return toast('Check the slider values')
+    }
+    const [v, lo, hi, st] = values
+    if (!(lo < hi) || !(st > 0)) return toast('Use a minimum below the maximum and a positive step')
+    knobs.configure(name, { value: v, min: Math.min(lo, v), max: Math.max(hi, v), step: st })
+  })
+  for (const field of inputs)
+    field.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        // Keep the global Enter handler from acting once the dialog closes.
+        e.preventDefault()
+        e.stopPropagation()
+        apply.click()
+      }
+    }
+}
 function setExpanded(expanded) {
   main.classList.toggle('expanded', expanded)
   $('#expand').ariaPressed = String(expanded)
 }
 function switchView(next) {
-  draw.stopTrace()
+  // Window and zoom keep a trace, or integral limits being chosen, going.
+  if (next !== view) {
+    draw.stopTrace()
+    knobs.stop()
+  }
   view = next
+  variableKey()
   const calc = view === 'calc'
   for (const b of document.querySelectorAll('nav button'))
     b.ariaPressed = String(b.dataset.view === view)
@@ -431,6 +552,7 @@ $('#expand').onclick = () => {
 // the selectionchange that follows each edit costs nothing.
 function caret(force = false) {
   $('#copy').hidden = !entry.value
+  $('#show').hidden = !(done && integralOf(lastExpr))
   field().update(force)
 }
 function refresh() {
@@ -568,7 +690,64 @@ function complete(text) {
   const open = text.split('(').length - text.split(')').length
   return text + ')'.repeat(Math.max(0, open))
 }
+// Start or clear a shaded integral on the graph.
+function shade() {
+  if (view !== 'graph') switchView('graph')
+  if (draw.clearShade()) return
+  const problem = draw.integral()
+  if (problem) toast(problem)
+}
+$('#shade').onclick = () => {
+  shade()
+  focus()
+}
+// The integrand and limits of a calculation that is one integral, such as
+// integral(x^(2),0,3), or null.
+function integralOf(text) {
+  const match = /^\s*integral\(/i.exec(text)
+  if (!match || !text.trimEnd().endsWith(')')) return null
+  const inner = text.trimEnd().slice(match[0].length, -1),
+    parts = []
+  let depth = 0,
+    from = 0
+  for (let k = 0; k < inner.length; k++) {
+    if (inner[k] === '(') depth++
+    else if (inner[k] === ')' && --depth < 0) return null
+    else if (inner[k] === ',' && depth === 0) {
+      parts.push(inner.slice(from, k))
+      from = k + 1
+    }
+  }
+  parts.push(inner.slice(from))
+  return parts.length === 3 && parts.every((part) => part.trim()) ? parts : null
+}
+// Graph the last integral's integrand and shade its area.
+$('#show').onclick = () => {
+  const [body, lower, upper] = integralOf(lastExpr)
+  let a, b
+  try {
+    a = calculate(lower, angle, { ...vars })
+    b = calculate(upper, angle, { ...vars })
+  } catch (e) {
+    return toast(e.message)
+  }
+  setGraph('FUNC')
+  let slot = curves.indexOf(body)
+  if (slot === -1) slot = curves.indexOf('')
+  if (slot === -1) {
+    slot = index
+    toast('Replaced ' + label(graph, slot))
+  }
+  curves[slot] = body
+  index = slot
+  equation.value = body
+  switchView('graph')
+  setExpanded(true)
+  draw.showIntegral(slot, a, b)
+}
 function evaluate() {
+  // Enter sets the next limit while an integral is being chosen.
+  if (view === 'graph' && draw.pick()) return
   if (view !== 'calc') {
     replace(complete(equation.value))
     if (view === 'graph') setExpanded(true)
@@ -683,9 +862,12 @@ function act(action, typing = false) {
       menu('Mode')
       row('Angle unit', () => $('#angle').click(), angle)
       row('Number format', () => $('#format').click(), mode)
+      row('Graph type', () => graphTypes(), kinds[graph].name)
       row('Theme', () => $('#theme').click())
       row('Share link', share, 'Copy URL')
       return
+    case 'shade':
+      return shade()
     case 'help':
       menu('Using Summa')
       row('Keyboard shortcuts', shortcuts)
@@ -706,6 +888,9 @@ function act(action, typing = false) {
       row('Powers', null, 'Tap ^, then → to leave the exponent')
       row('Graph a function', null, 'Tap graph and type sin(x)')
       row('Trace a curve', null, 'Tap trace, then use ← and →')
+      row('Shade an integral', null, 'Tap 2nd, then trace, and pick two limits')
+      row('Polar and parametric', null, 'Tap Y=, then choose a graph type')
+      row('Sliders', null, 'Graph a·sin(b·x) to get sliders for a and b')
       row('View a table', null, 'Tap 2nd, then graph')
       row('Calculator', null, 'Tap the home icon')
       return
@@ -778,7 +963,7 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
-  if (e.target.type === 'number') {
+  if (e.target.type === 'number' || e.target.type === 'range') {
     if (k === 'Escape') {
       e.preventDefault()
       focus()
@@ -789,6 +974,10 @@ document.addEventListener('keydown', (e) => {
   if (k === 'Escape' && (second || alpha)) {
     e.preventDefault()
     return act(second ? 'shift' : 'alpha')
+  }
+  if (k === 'Escape' && view === 'graph' && draw.cancelPick()) {
+    e.preventDefault()
+    return
   }
   if (k === 'Escape' && main.classList.contains('expanded')) {
     e.preventDefault()
@@ -833,7 +1022,7 @@ document.addEventListener('keydown', (e) => {
     '-': '−',
   }
   const action = map[k] || k
-  if (!map[k] && (k.length !== 1 || !/^[a-z0-9.+^!%(),π ]$/i.test(k))) return
+  if (!map[k] && (k.length !== 1 || !/^[a-z0-9.+^!%(),πθ ]$/i.test(k))) return
   e.preventDefault()
   const b = pad.buttons.find((b) => b.dataset.action === action)
   if (b) {

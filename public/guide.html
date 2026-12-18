@@ -305,8 +305,14 @@
         <li>
           <strong>Modes</strong> — Switch between <strong>RAD</strong> and <strong>DEG</strong> for
           trigonometry, and choose <strong>FLOAT</strong>, <strong>FIX 2</strong>,
-          <strong>SCI</strong>, or <strong>FRAC</strong> formatting. <strong>Ans</strong> and
-          chained operations preserve full underlying floating-point precision.
+          <strong>SCI</strong>, <strong>FRAC</strong>, or <strong>EXACT</strong> formatting. Exact
+          answers show <a href="/#e=sin(pi%2F4)"><code>sin(π/4)</code></a> as √2/2 and
+          <code>acos(-1)</code> as π. <strong>Ans</strong> and chained operations preserve full
+          underlying floating-point precision.
+        </li>
+        <li>
+          <strong>Physical constants</strong> — <strong>math → Physical constants</strong> inserts
+          CODATA 2022 values such as the speed of light, Planck's constant, and Avogadro's number.
         </li>
         <li>
           <strong>Graphing</strong> — Tap <strong>graph</strong> (or <strong>Alt + 2</strong>) and
@@ -314,6 +320,23 @@
           <a href="/#v=graph&amp;y1=sin(x)"><code>sin(x)</code></a>. Select <strong>Y₁</strong> or
           press <strong>↑ / ↓</strong> to switch between up to four curves. Drag to pan, scroll or pinch to
           zoom toward the cursor or fingers, and hover or tap <strong>trace</strong> to inspect coordinates.
+        </li>
+        <li>
+          <strong>Polar &amp; parametric</strong> — Choose <strong>Y₁ → Graph type</strong> to plot
+          <a href="/#v=graph&amp;g=pol&amp;y1=1-sin(%CE%B8)"><code>r = 1-sin(θ)</code></a> or
+          <a href="/#v=graph&amp;g=par&amp;y1=(cos(3t)%2Csin(2t))"><code>(cos(3t), sin(2t))</code></a>.
+          The <strong>X</strong> key enters θ or t, and <strong>window</strong> sets their range.
+        </li>
+        <li>
+          <strong>Sliders</strong> — Curves that use other letters, such as
+          <a href="/#v=graph&amp;y1=a*sin(b*x)"><code>a*sin(b*x)</code></a>, get a slider for each.
+          Drag it, tap ▶ to animate it, or tap its name to set a value and range.
+        </li>
+        <li>
+          <strong>Shaded integrals</strong> — Tap <strong>2nd → trace</strong> or the
+          <strong>∫</strong> button, then tap or press Enter at two limits to shade the area under
+          the selected function and show its value. After calculating
+          <code>integral(f,a,b)</code>, the graph button beside the result does it for you.
         </li>
         <li>
           <strong>Function tables</strong> — Tap <strong>2nd → graph</strong> (or
@@ -358,7 +381,7 @@
           </tr>
           <tr>
             <td><strong>Y=</strong></td>
-            <td>Switch between functions <strong>Y₁</strong> through <strong>Y₄</strong> or copy a share link.</td>
+            <td>Switch between functions <strong>Y₁</strong> through <strong>Y₄</strong>, change the graph type, or copy a share link.</td>
           </tr>
           <tr>
             <td><strong>2nd → Y=</strong></td>
@@ -366,7 +389,11 @@
           </tr>
           <tr>
             <td><strong>window / zoom</strong></td>
-            <td>Set the graph center and visible width, zoom in or out, or reset the view.</td>
+            <td>Set the graph center, visible width, and θ or t range, zoom in or out, or reset the view.</td>
+          </tr>
+          <tr>
+            <td><strong>2nd → trace</strong></td>
+            <td>Shade an integral of the selected function between two limits (<strong>∫dx</strong>).</td>
           </tr>
           <tr>
             <td><strong>2nd → window</strong></td>
@@ -431,7 +458,7 @@
           </tr>
           <tr>
             <td><a href="/#e=deriv(x%5E3,2)"><code>deriv(x^3,2)</code></a></td>
-            <td>Numerical derivative at <code>x = 2</code></td>
+            <td>Derivative at <code>x = 2</code>, exactly 12</td>
           </tr>
           <tr>
             <td><a href="/#e=integral(sin(x),0,pi)"><code>integral(sin(x),0,pi)</code></a></td>
@@ -461,8 +488,10 @@
       <p>
         Summa computes with IEEE-754 double-precision real numbers and does not perform symbolic
         algebra. Floating display rounds to 12 significant digits, and fraction mode searches
-        denominators up to 10,000. Definite integrals use 512 Simpson subintervals, derivatives use
-        centered differences, and root finding uses bisection. Binomial trials are capped at 1,000,
+        denominators up to 10,000. Exact mode also recognizes rational multiples of π and square roots.
+        Definite integrals use Boole's rule over 512 subintervals, derivatives use automatic differentiation
+        (with centered differences for functions such as <code>floor</code>), and root finding uses
+        bisection. Binomial trials are capped at 1,000,
         Poisson counts at 170, and expressions at 512 characters (256 per graph curve).
       </p>
     </main>

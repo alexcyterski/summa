@@ -19,8 +19,8 @@ Type an expression or tap a key. Summa opens ready for input, fills a phone scre
 
 ## Try it
 
-- **Calculate** · Type `sqrt(3^2+4^2)` and press Enter. Fractions, powers, roots and integrals are drawn as you would write them; type `/` or tap **2nd** then **Y=** for a stacked fraction. Use **2nd** for alternate keys or **math** for statistics, probability, and numerical calculus.
-- **Graph** · Tap **graph** and enter `sin(x)` in radians. Select **Y₁** to add up to three more curves. Drag to pan, pinch to zoom, and tap to trace.
+- **Calculate** · Type `sqrt(3^2+4^2)` and press Enter. Choose **Exact** under **FLOAT** to see answers such as √2/2 and π/4. Fractions, powers, roots and integrals are drawn as you would write them; type `/` or tap **2nd** then **Y=** for a stacked fraction. Use **2nd** for alternate keys or **math** for statistics, probability, and numerical calculus.
+- **Graph** · Tap **graph** and enter `sin(x)` in radians. Select **Y₁** to add up to three more curves or switch to polar and parametric graphs. Drag to pan, pinch to zoom, and tap to trace. Letters such as `a*sin(b*x)` get sliders you can animate, and **2nd** then **trace** shades an integral.
 - **Table** · Tap **2nd** then **graph** to compare the same functions at a starting value and interval you choose.
 
 The palette offers six themes. Summa saves your theme, angle unit, number format, and up to 100 completed calculations in this browser. [History](docs/guide.md#saved-history) expires after 30 days per entry. You can clear it at any time.
