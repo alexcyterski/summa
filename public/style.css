@@ -605,7 +605,8 @@ th {
 main.plotting {
   grid-template-rows: 42fr 58fr;
 }
-main.expanded {
+/* Outranks the responsive main.plotting row splits so the graph fills the screen. */
+main.plotting.expanded {
   grid-template-rows: 1fr;
 }
 .expanded #keys {

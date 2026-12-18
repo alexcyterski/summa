@@ -368,6 +368,41 @@ def check_persistence(browser, url):
     print("Repeat visits, cross-window updates, clearing, retention and storage fallback passed.")
 
 
+def check_pinch(page):
+    """Pinch the graph with two synthetic fingers and read back the window width."""
+    box = page.locator("canvas").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    cdp = page.context.new_cdp_session(page)
+
+    def touch(kind, spread):
+        points = [] if kind == "touchEnd" else [
+            {"x": cx - spread, "y": cy, "id": 1},
+            {"x": cx + spread, "y": cy, "id": 2},
+        ]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    def pinch(start, end):
+        touch("touchStart", start)
+        for step in range(1, 9):
+            touch("touchMove", start + (end - start) * step / 8)
+        touch("touchEnd", 0)
+
+    def span():
+        page.locator('[data-key="window"]').tap()
+        x = float(page.get_by_label("Center x").input_value())
+        w = float(page.get_by_label("Width").input_value())
+        page.locator("#close").tap()
+        return x, w
+
+    _, start = span()
+    pinch(40, 120)
+    x, zoomed = span()
+    assert abs(zoomed - start / 3) < start * 0.02 and abs(x) < 0.05, (start, zoomed, x)
+    pinch(120, 40)
+    x, restored = span()
+    assert abs(restored - start) < start * 0.02 and abs(x) < 0.05, (start, restored, x)
+
+
 def check_touch(browser, url):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.set_default_timeout(4000)
@@ -382,6 +417,14 @@ def check_touch(browser, url):
     tap("graph")
     tap("x")
     tap("square")
+    height = page.evaluate("document.querySelector('canvas').clientHeight")
+    page.locator("#expand").tap()
+    expect(page.locator("#keys")).to_be_hidden()
+    page.wait_for_function(f"document.querySelector('canvas').clientHeight > {height} * 1.5")
+    page.locator("#expand").tap()
+    expect(page.locator("#keys")).to_be_visible()
+    page.wait_for_function(f"document.querySelector('canvas').clientHeight === {height}")
+    check_pinch(page)
     tap("second")
     tap("graph")
     expect(page.locator("tbody tr").first).to_have_text("-525———")

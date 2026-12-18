@@ -175,28 +175,82 @@ export function plotter(getState, choose) {
     zoom(e.deltaY > 0 ? 0.85 : 1 / 0.85, e.offsetX, e.offsetY)
     if (!tracing) marker = e.offsetX
   }
+  // Active touch/mouse pointers, keyed by id, in canvas coordinates.
+  const pointers = new Map()
+  let pinch = null
+  function local(e) {
+    const box = canvas.getBoundingClientRect()
+    return [e.clientX - box.left, e.clientY - box.top]
+  }
+  function startDrag([x, y]) {
+    drag = [x, y, cx, cy]
+  }
+  function startPinch() {
+    const [[ax, ay], [bx, by]] = [...pointers.values()]
+    const scale = pixels(),
+      mx = (ax + bx) / 2,
+      my = (ay + by) / 2
+    pinch = {
+      distance: Math.hypot(bx - ax, by - ay) || 1,
+      unit,
+      // Graph coordinates under the fingers' midpoint stay pinned there.
+      x: cx + (mx - canvas.clientWidth / 2) / scale,
+      y: cy - (my - canvas.clientHeight / 2) / scale,
+    }
+    drag = null
+    marker = null
+  }
+  function movePinch() {
+    const [[ax, ay], [bx, by]] = [...pointers.values()]
+    unit = Math.max(1e-5, Math.min(1e5, (pinch.unit * Math.hypot(bx - ax, by - ay)) / pinch.distance))
+    const scale = pixels()
+    if (!scale) return
+    cx = pinch.x - ((ax + bx) / 2 - canvas.clientWidth / 2) / scale
+    cy = pinch.y + ((ay + by) / 2 - canvas.clientHeight / 2) / scale
+  }
   canvas.onpointerdown = (e) => {
     tracing = false
     canvas.setPointerCapture(e.pointerId)
-    drag = [e.clientX, e.clientY, cx, cy]
+    pointers.set(e.pointerId, local(e))
     canvas.classList.add('dragging')
-    marker = e.offsetX
+    if (pointers.size === 2) startPinch()
+    else if (pointers.size === 1) {
+      startDrag(local(e))
+      marker = e.offsetX
+    }
     update()
   }
   canvas.onpointermove = (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, local(e))
+    if (pinch) {
+      if (pointers.size >= 2) movePinch()
+      return update()
+    }
     if (drag) {
-      cx = drag[2] - (e.clientX - drag[0]) / pixels()
-      cy = drag[3] + (e.clientY - drag[1]) / pixels()
+      const [x, y] = local(e)
+      cx = drag[2] - (x - drag[0]) / pixels()
+      cy = drag[3] + (y - drag[1]) / pixels()
     } else if (!getState().curves[getState().index]) {
       return
     }
     marker = e.offsetX
     update()
   }
-  canvas.onlostpointercapture = () => {
-    drag = null
-    canvas.classList.remove('dragging')
+  function release(e) {
+    if (!pointers.delete(e.pointerId)) return
+    if (pointers.size >= 2) startPinch()
+    else if (pointers.size === 1) {
+      // Continue panning with the remaining finger without jumping.
+      pinch = null
+      startDrag(pointers.values().next().value)
+    } else {
+      pinch = drag = null
+      canvas.classList.remove('dragging')
+    }
   }
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = release
+  // Keep Safari's page zoom gesture from competing with the graph pinch.
+  canvas.addEventListener('gesturestart', (e) => e.preventDefault())
   canvas.onpointerleave = (e) => {
     if (e.pointerType === 'mouse' && !tracing) {
       marker = null

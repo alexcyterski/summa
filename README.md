@@ -20,7 +20,7 @@ Type an expression or tap a key. Summa opens ready for input, fills a phone scre
 ## Try it
 
 - **Calculate** · Type `sqrt(3^2+4^2)` and press Enter. Use **2nd** for alternate keys or **math** for statistics, probability, and numerical calculus.
-- **Graph** · Tap **graph** and enter `sin(x)` in radians. Select **Y₁** to add up to three more curves. Drag to pan and tap to trace.
+- **Graph** · Tap **graph** and enter `sin(x)` in radians. Select **Y₁** to add up to three more curves. Drag to pan, pinch to zoom, and tap to trace.
 - **Table** · Tap **2nd** then **graph** to compare the same functions at a starting value and interval you choose.
 
 The palette offers six themes. Summa saves your theme, angle unit, number format, and up to 100 completed calculations in this browser. [History](docs/guide.md#saved-history) expires after 30 days per entry. You can clear it at any time.
